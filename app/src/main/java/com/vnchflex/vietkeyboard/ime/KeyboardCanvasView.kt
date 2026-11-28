@@ -55,6 +55,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
         var committedOnDown: Boolean = false,
         var longPressTriggered: Boolean = false,
         var isSpaceSwiping: Boolean = false,
+        var spaceSwipeAnchorX: Float = startX,
         var isBackspaceSwiping: Boolean = false,
         var longPressRunnable: Runnable? = null
     )
@@ -734,6 +735,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
             val stepPx = 14f * density
             if (!tracker.isSpaceSwiping && kotlin.math.abs(mx - tracker.startX) > thresholdPx) {
                 tracker.isSpaceSwiping = true
+                tracker.spaceSwipeAnchorX = mx
                 tracker.longPressRunnable?.let { handler.removeCallbacks(it) }
                 if (tracker.committedOnDown) {
                     onUndoDownSpace?.invoke()
@@ -741,11 +743,14 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 }
             }
             if (tracker.isSpaceSwiping) {
-                val dx = mx - tracker.lastX
-                if (dx > stepPx) {
-                    onSpaceCursorMove?.invoke(1)
-                } else if (dx < -stepPx) {
-                    onSpaceCursorMove?.invoke(-1)
+                val dx = mx - tracker.spaceSwipeAnchorX
+                val steps = (dx / stepPx).toInt()
+                if (steps != 0) {
+                    val dir = if (steps > 0) 1 else -1
+                    repeat(kotlin.math.abs(steps)) {
+                        onSpaceCursorMove?.invoke(dir)
+                    }
+                    tracker.spaceSwipeAnchorX += steps * stepPx
                 }
             }
             return
