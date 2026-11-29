@@ -228,7 +228,46 @@ class KeyboardPreferences(context: Context) {
         else -> 1.00f
     }
 
+    var nonComposingPackages: Set<String>
+        get() = prefs.getStringSet("pref_non_composing_packages", DEFAULT_NON_COMPOSING_PACKAGES)
+            ?.toSet() ?: DEFAULT_NON_COMPOSING_PACKAGES
+        set(v) = prefs.edit().putStringSet("pref_non_composing_packages", v.toSet()).apply()
+
+    fun addNonComposingPackage(pkg: String) {
+        val clean = pkg.trim()
+        if (clean.isNotEmpty()) {
+            nonComposingPackages = nonComposingPackages + clean
+        }
+    }
+
+    fun removeNonComposingPackage(pkg: String) {
+        nonComposingPackages = nonComposingPackages - pkg
+    }
+
+    fun resetNonComposingPackages() {
+        nonComposingPackages = DEFAULT_NON_COMPOSING_PACKAGES
+    }
+
     companion object {
         const val PREFS_NAME = "vnchflex_gboard_prefs"
+        val DEFAULT_NON_COMPOSING_PACKAGES = setOf(
+            "org.telegram.messenger",
+            "org.telegram.messenger.web",
+            "org.thunderdog.challegram",
+            "mobile.acb.com.vn",
+            "com.VCB",
+            "vn.com.techcombank.bb.app",
+            "com.mbmobile",
+            "com.vnpay.bidv",
+            "com.tpb.mb.gprsandroid",
+            "com.vietinbank.ipay",
+            "vn.com.sacombank.ewallet",
+            "com.vib.myvib2",
+            "com.vnpay.vpbankonline",
+            "com.ocb.omniextra",
+            "com.hdbank.retail.mb",
+            "com.mservice.momotransfer",
+            "vn.com.vng.zalopay"
+        )
     }
 }

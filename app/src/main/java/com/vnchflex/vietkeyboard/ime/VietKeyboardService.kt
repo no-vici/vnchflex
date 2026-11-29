@@ -265,6 +265,7 @@ class VietKeyboardService : InputMethodService() {
         super.onStartInput(attribute, restarting)
         forceRawAsciiForField = shouldForceRawAsciiInput(attribute)
         noSuggestionsForField = shouldDisableSuggestions(attribute)
+        vnEngine.configureForTargetPackage(attribute?.packageName, prefs.nonComposingPackages)
         currentTokenBuffer.clear()
         enComposing.clear()
         lastGlideCommittedLength = 0
@@ -1839,18 +1840,8 @@ class VietKeyboardService : InputMethodService() {
     private var forceRawAsciiForField: Boolean = false
     private var noSuggestionsForField: Boolean = false
 
-    private val bankingNoComposingPackages = setOf(
-        "mobile.acb.com.vn",
-        "com.vnpay.bidv",
-        "com.VCB",
-        "vn.com.techcombank.bb.app",
-        "com.mbmobile"
-    )
-
     private fun shouldForceRawAsciiInput(info: EditorInfo?): Boolean {
         if (info == null) return false
-        val pkg = info.packageName.orEmpty()
-        if (pkg in bankingNoComposingPackages) return true
 
         val inputType = info.inputType
         val klass = inputType and android.text.InputType.TYPE_MASK_CLASS

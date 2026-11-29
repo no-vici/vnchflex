@@ -39,6 +39,16 @@ class VietnameseEngine {
     /** Dùng composing span (gạch chân). Tắt cho app có vấn đề lag/underline như Telegram. */
     var useComposingSpan: Boolean = true
 
+    /** Tắt composing span (dùng deleteSurroundingText + commitText) cho Telegram và app ngân hàng */
+    fun configureForTargetPackage(packageName: String?, customPackages: Set<String>) {
+        val pkg = packageName.orEmpty()
+        useComposingSpan = pkg.isEmpty() || (
+            pkg !in customPackages &&
+            !pkg.contains("bank", ignoreCase = true) &&
+            !pkg.contains("ipay", ignoreCase = true)
+        )
+    }
+
     private val rawChars = mutableListOf<Char>()
     private var renderedOutput: String = ""
 

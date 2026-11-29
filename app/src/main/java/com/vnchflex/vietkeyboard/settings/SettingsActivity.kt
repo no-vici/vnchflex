@@ -58,7 +58,8 @@ class SettingsActivity : AppCompatActivity() {
         VOICE_CLIPBOARD,
         BACKUP_RESTORE,
         ADVANCED,
-        ABOUT
+        ABOUT,
+        NON_COMPOSING_APPS
     }
 
     private lateinit var prefs: KeyboardPreferences
@@ -140,6 +141,8 @@ class SettingsActivity : AppCompatActivity() {
     override fun onBackPressed() {
         if (currentScreen == Screen.PERSONAL_DICTIONARY || currentScreen == Screen.ENGLISH_WHITELIST) {
             navigateTo(Screen.DICTIONARY)
+        } else if (currentScreen == Screen.NON_COMPOSING_APPS) {
+            navigateTo(Screen.LANGUAGES_VNCHKEY)
         } else if (currentScreen != Screen.MAIN) {
             navigateTo(Screen.MAIN)
         } else {
@@ -167,6 +170,7 @@ class SettingsActivity : AppCompatActivity() {
             Screen.BACKUP_RESTORE -> renderBackupRestoreScreen()
             Screen.ADVANCED -> renderAdvancedScreen()
             Screen.ABOUT -> renderAboutScreen()
+            Screen.NON_COMPOSING_APPS -> renderNonComposingAppsScreen()
         }
     }
 
@@ -243,6 +247,113 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     // ==================== 1. LANGUAGES & VNCHKEY FREE DIACRITICS (TELEX ONLY) ====================
+    private fun renderNonComposingAppsScreen() {
+        toolbarTitle.text = "Ứng dụng gõ trực tiếp"
+        addSectionHeader("Cơ chế hoạt động")
+        val infoTv = TextView(this).apply {
+            text = "Ứng dụng trong danh sách này dùng chế độ cập nhật ký tự trực tiếp (không dùng composing span), giúp gõ tiếng Việt và hiện gợi ý mượt mà trong ô chuyển khoản ngân hàng (ACB, VCB, Techcombank, MB...) hoặc Telegram."
+            textSize = 13f
+            setTextColor(0xFF5F6368.toInt())
+            setPadding(48, 8, 48, 20)
+        }
+        container.addView(infoTv)
+
+        addActionItem(
+            title = "+ Chọn từ ứng dụng đã cài trên máy",
+            subtitle = "Quét danh sách app trên điện thoại để thêm nhanh"
+        ) { showInstalledAppsPickerDialog() }
+
+        addActionItem(
+            title = "+ Nhập tên gói (Package Name) thủ công",
+            subtitle = "Ví dụ: mobile.acb.com.vn"
+        ) { showManualPackageInputDialog() }
+
+        addActionItem(
+            title = "Khôi phục danh sách mặc định",
+            subtitle = "Đặt lại danh sách app ngân hàng & Telegram chuẩn"
+        ) {
+            prefs.resetNonComposingPackages()
+            Toast.makeText(this, "Đã khôi phục danh sách mặc định", Toast.LENGTH_SHORT).show()
+            navigateTo(Screen.NON_COMPOSING_APPS)
+        }
+
+        addSectionHeader("Danh sách đang áp dụng (${prefs.nonComposingPackages.size})")
+        val sortedPackages = prefs.nonComposingPackages.sorted()
+        for (pkg in sortedPackages) {
+            val appLabel = runCatching {
+                val ai = packageManager.getApplicationInfo(pkg, 0)
+                packageManager.getApplicationLabel(ai).toString()
+            }.getOrNull()
+
+            val displayTitle = if (appLabel != null) "$appLabel ($pkg)" else pkg
+            addActionItem(
+                title = displayTitle,
+                subtitle = "Nhấn để xóa khỏi danh sách gõ trực tiếp"
+            ) {
+                prefs.removeNonComposingPackage(pkg)
+                Toast.makeText(this, "Đã xóa: $pkg", Toast.LENGTH_SHORT).show()
+                navigateTo(Screen.NON_COMPOSING_APPS)
+            }
+        }
+    }
+
+    private fun showManualPackageInputDialog() {
+        val etPkg = EditText(this).apply {
+            hint = "Nhập package name (vd: mobile.acb.com.vn)"
+            setSingleLine(true)
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 8)
+            addView(etPkg)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Thêm ứng dụng gõ trực tiếp")
+            .setView(box)
+            .setPositiveButton("Thêm") { _, _ ->
+                val pkg = etPkg.text.toString().trim()
+                if (pkg.isNotEmpty()) {
+                    prefs.addNonComposingPackage(pkg)
+                    navigateTo(Screen.NON_COMPOSING_APPS)
+                }
+            }
+            .setNegativeButton("Hủy", null)
+            .show()
+    }
+
+    private fun showInstalledAppsPickerDialog() {
+        val pm = packageManager
+        val launchIntent = android.content.Intent(android.content.Intent.ACTION_MAIN).apply {
+            addCategory(android.content.Intent.CATEGORY_LAUNCHER)
+        }
+        val apps = pm.queryIntentActivities(launchIntent, 0)
+            .mapNotNull { info ->
+                val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                if (pkg == packageName) return@mapNotNull null
+                val label = info.loadLabel(pm).toString()
+                "$label\n$pkg" to pkg
+            }
+            .distinctBy { it.second }
+            .sortedBy { it.first.lowercase() }
+
+        if (apps.isEmpty()) {
+            Toast.makeText(this, "Không tìm thấy ứng dụng nào", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val labels = apps.map { it.first }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Chọn ứng dụng trên máy")
+            .setItems(labels) { _, which ->
+                val selectedPkg = apps[which].second
+                prefs.addNonComposingPackage(selectedPkg)
+                Toast.makeText(this, "Đã thêm $selectedPkg", Toast.LENGTH_SHORT).show()
+                navigateTo(Screen.NON_COMPOSING_APPS)
+            }
+            .setNegativeButton("Đóng", null)
+            .show()
+    }
+
     private fun renderLanguagesVnchKeyScreen() {
         toolbarTitle.text = "Ngôn ngữ & Bỏ dấu tự do"
 
@@ -251,6 +362,11 @@ class SettingsActivity : AppCompatActivity() {
             title = "Kiểu gõ: Tiếng Việt (Telex)",
             subtitle = "Dấu thanh: s (sắc), f (huyền), r (hỏi), x (ngã), j (nặng), z (xóa dấu) • Mũ/móc: aa, ee, oo, aw, ow, uw, dd"
         ) {}
+
+        addActionItem(
+            title = "Ứng dụng gõ trực tiếp (Non-Composing Apps)",
+            subtitle = "Tắt gạch chân composing cho app ngân hàng, Telegram hoặc app kén bàn phím (${prefs.nonComposingPackages.size} ứng dụng)"
+        ) { navigateTo(Screen.NON_COMPOSING_APPS) }
 
         addSectionHeader("Bỏ dấu tự do (Phong cách vnchKey)")
         addSwitchItem(
