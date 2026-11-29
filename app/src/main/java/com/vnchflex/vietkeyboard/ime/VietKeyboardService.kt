@@ -316,7 +316,7 @@ class VietKeyboardService : InputMethodService() {
             "ev" -> if (isVietnameseMode) R.drawable.ic_lang_v else R.drawable.ic_lang_e
             "globe" -> R.drawable.ic_lang_globe
             "vncharkey_logo" -> if (isVietnameseMode) R.drawable.ic_lang_vncharkey_logo else R.drawable.ic_lang_vncharkey_e
-            else -> R.drawable.ic_switch_ime_logo
+            else -> if (isVietnameseMode) R.drawable.ic_lang_vnchflex_logo else R.drawable.ic_lang_vnchflex_en
         }
         val spaceLabel = if (isVietnameseMode) getString(R.string.key_space) else "English"
         val isDark = prefs.themeMode == "gboard_dark"

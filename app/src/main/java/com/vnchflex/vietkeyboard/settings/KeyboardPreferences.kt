@@ -21,9 +21,9 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getBoolean("pref_show_language_switch_key", true)
         set(v) = prefs.edit().putBoolean("pref_show_language_switch_key", v).apply()
 
-    /** Biểu tượng phím chuyển ngôn ngữ: "vncharkey_logo" (mặc định), "logo", "ev", hoặc "globe" */
+    /** Biểu tượng phím chuyển ngôn ngữ: "logo" (mặc định), "ev", "globe", hoặc "vncharkey_logo" */
     var langSwitchKeyIcon: String
-        get() = prefs.getString("pref_lang_switch_key_icon", "vncharkey_logo") ?: "vncharkey_logo"
+        get() = prefs.getString("pref_lang_switch_key_icon", "logo") ?: "logo"
         set(v) = prefs.edit().putString("pref_lang_switch_key_icon", v).apply()
 
     /** Hiện nút Bỏ dấu trên thanh công cụ gợi ý (tắt mặc định để ưu tiên không gian gợi ý từ) */
