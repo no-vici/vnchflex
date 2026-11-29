@@ -906,7 +906,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
         }
         val list = if (isShifted || isCapsLock) base.map { it.uppercase() } else base
         if (!secondary.isNullOrEmpty() && !list.contains(secondary)) {
-            return list + secondary
+            return listOf(secondary) + list
         }
         return list
     }
