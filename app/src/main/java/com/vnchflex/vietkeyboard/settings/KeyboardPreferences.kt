@@ -267,7 +267,25 @@ class KeyboardPreferences(context: Context) {
             "com.ocb.omniextra",
             "com.hdbank.retail.mb",
             "com.mservice.momotransfer",
-            "vn.com.vng.zalopay"
+            "vn.com.vng.zalopay",
+            // International Banking & Finance
+            "com.chase.sig.android",
+            "com.infonow.bofa",
+            "com.wf.wellsfargomobile",
+            "com.citi.citimobile",
+            "com.konylabs.capitalone",
+            "com.paypal.android.p2pmobile",
+            "com.venmo",
+            "com.revolut.revolut",
+            "com.transferwise.android",
+            "com.commbank.netbank",
+            "com.anz.android.gomoney",
+            "au.com.nab.mobile",
+            "org.westpac.bank",
+            "uk.co.hsbc.hsbcukmobilebanking",
+            "com.dbs.sg.dbsmbanking",
+            "com.ocbc.mobile",
+            "com.uob.mighty.app"
         )
     }
 }
