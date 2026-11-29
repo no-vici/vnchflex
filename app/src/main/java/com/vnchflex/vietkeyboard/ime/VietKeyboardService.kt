@@ -265,6 +265,9 @@ class VietKeyboardService : InputMethodService() {
         super.onStartInput(attribute, restarting)
         forceRawAsciiForField = shouldForceRawAsciiInput(attribute)
         noSuggestionsForField = shouldDisableSuggestions(attribute)
+        currentTargetPackage = attribute?.packageName.orEmpty()
+        expectedComposingSnapshot = ""
+        composingBrokenStrikes = 0
         vnEngine.configureForTargetPackage(attribute?.packageName, prefs.nonComposingPackages)
         currentTokenBuffer.clear()
         enComposing.clear()
@@ -820,6 +823,7 @@ class VietKeyboardService : InputMethodService() {
         }
         if (!isVietnameseMode || forceRawAsciiForField) {
             if (isMacroTrigger(c)) {
+            expectedComposingSnapshot = ""
                 val finishedEn = enComposing.toString()
                 val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedEn
                 enComposing.clear()
@@ -855,6 +859,7 @@ class VietKeyboardService : InputMethodService() {
             return
         }
         if (isMacroTrigger(c)) {
+            expectedComposingSnapshot = ""
             val finishedWord = vnEngine.composingText
             val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedWord
             val composingLen = finishedWord.length
@@ -914,10 +919,18 @@ class VietKeyboardService : InputMethodService() {
 
         lastAutoCorrection = null
         justExpandedMacroWithSpace = false
+        if (vnEngine.isComposing && vnEngine.useComposingSpan) {
+            verifyComposingIntegrity(ic)
+        }
         val handled = vnEngine.onChar(c, ic)
         if (!handled) {
             vnEngine.commit(ic)
             ic.commitText(c.toString(), 1)
+        }
+        expectedComposingSnapshot = if (vnEngine.useComposingSpan && vnEngine.isComposing) {
+            vnEngine.composingText
+        } else {
+            ""
         }
         if (c.isLetterOrDigit()) {
             currentTokenBuffer.append(c)
@@ -1839,6 +1852,33 @@ class VietKeyboardService : InputMethodService() {
 
     private var forceRawAsciiForField: Boolean = false
     private var noSuggestionsForField: Boolean = false
+    private var currentTargetPackage: String = ""
+    private var expectedComposingSnapshot: String = ""
+    private var composingBrokenStrikes: Int = 0
+
+    private fun verifyComposingIntegrity(ic: android.view.inputmethod.InputConnection) {
+        if (!vnEngine.useComposingSpan || expectedComposingSnapshot.isEmpty()) return
+
+        val before = ic.getTextBeforeCursor(expectedComposingSnapshot.length, 0)?.toString() ?: return
+        val isBroken = !before.endsWith(expectedComposingSnapshot)
+
+        if (isBroken) {
+            composingBrokenStrikes++
+            if (before.isEmpty() || composingBrokenStrikes >= 2) {
+                vnEngine.useComposingSpan = false
+                expectedComposingSnapshot = ""
+                if (currentTargetPackage.isNotEmpty()) {
+                    prefs.addNonComposingPackage(currentTargetPackage)
+                }
+                val currentWord = vnEngine.composingText
+                if (currentWord.isNotEmpty()) {
+                    ic.commitText(currentWord, 1)
+                }
+            }
+        } else {
+            composingBrokenStrikes = 0
+        }
+    }
 
     private fun shouldForceRawAsciiInput(info: EditorInfo?): Boolean {
         if (info == null) return false
