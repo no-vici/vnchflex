@@ -263,6 +263,8 @@ class VietKeyboardService : InputMethodService() {
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        forceRawAsciiForField = shouldForceRawAsciiInput(attribute)
+        noSuggestionsForField = shouldDisableSuggestions(attribute)
         currentTokenBuffer.clear()
         enComposing.clear()
         lastGlideCommittedLength = 0
@@ -815,7 +817,7 @@ class VietKeyboardService : InputMethodService() {
             commitRaw(c.toString())
             return
         }
-        if (!isVietnameseMode) {
+        if (!isVietnameseMode || forceRawAsciiForField) {
             if (isMacroTrigger(c)) {
                 val finishedEn = enComposing.toString()
                 val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedEn
@@ -1834,6 +1836,46 @@ class VietKeyboardService : InputMethodService() {
         updateSuggestions("")
     }
 
+    private var forceRawAsciiForField: Boolean = false
+    private var noSuggestionsForField: Boolean = false
+
+    private val bankingNoComposingPackages = setOf(
+        "mobile.acb.com.vn",
+        "com.vnpay.bidv",
+        "com.VCB",
+        "vn.com.techcombank.bb.app",
+        "com.mbmobile"
+    )
+
+    private fun shouldForceRawAsciiInput(info: EditorInfo?): Boolean {
+        if (info == null) return false
+        val pkg = info.packageName.orEmpty()
+        if (pkg in bankingNoComposingPackages) return true
+
+        val inputType = info.inputType
+        val klass = inputType and android.text.InputType.TYPE_MASK_CLASS
+        val variation = inputType and android.text.InputType.TYPE_MASK_VARIATION
+
+        if (klass == android.text.InputType.TYPE_CLASS_NUMBER &&
+            variation == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        ) return true
+
+        if (klass == android.text.InputType.TYPE_CLASS_TEXT) {
+            return variation == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+                variation == android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == android.text.InputType.TYPE_TEXT_VARIATION_URI ||
+                variation == android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
+                variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
+        }
+        return false
+    }
+
+    private fun shouldDisableSuggestions(info: EditorInfo?): Boolean {
+        if (info == null) return false
+        return (info.inputType and android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+    }
+
     private fun isSensitiveInputField(): Boolean {
         val info = currentInputEditorInfo ?: return false
         if ((info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) return true
@@ -1855,7 +1897,7 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun recordCommittedWord(word: String, forceImmediate: Boolean = false) {
-        if (isSensitiveInputField()) return
+        if (isSensitiveInputField() || noSuggestionsForField || forceRawAsciiForField) return
         val clean = word.trim()
         if (clean.isEmpty()) return
         val tokens = clean.split(Regex("\\s+")).filter { it.isNotEmpty() }
