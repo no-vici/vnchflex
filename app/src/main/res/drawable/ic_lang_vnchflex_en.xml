@@ -23,16 +23,16 @@
 
     <!-- Soft rounded "E" -->
     <path
-        android:pathData="M10.2,8.2 L6.5,8.2 L6.5,15.8 L10.2,15.8 M6.5,12 L9.6,12"
-        android:strokeWidth="2.1"
+        android:pathData="M9.8,8.2 L6.2,8.2 L6.2,15.8 L9.8,15.8 M6.2,12 L9.2,12"
+        android:strokeWidth="1.45"
         android:strokeColor="#1E242B"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 
     <!-- Soft rounded "N" -->
     <path
-        android:pathData="M13,15.8 L13,8.2 L17.5,15.8 L17.5,8.2"
-        android:strokeWidth="2.1"
+        android:pathData="M13.2,15.8 L13.2,8.2 L17.8,15.8 L17.8,8.2"
+        android:strokeWidth="1.45"
         android:strokeColor="#1E242B"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
