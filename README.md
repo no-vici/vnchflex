@@ -1,5 +1,9 @@
 # vnchFlex — Bàn phím Tiếng Việt Thông minh cho Android
 
+<p align="center">
+  <img src="docs/vnchflex_logo.jpg" alt="vnchFlex Logo" width="160" />
+</p>
+
 **vnchFlex** là bộ gõ tiếng Việt (Android IME — `InputMethodService`) mã nguồn mở, được thiết kế với giao diện và độ mượt lấy cảm hứng từ **Gboard**, kết hợp các tính năng đặc trưng cho người dùng Việt Nam như **Telex bỏ dấu tự do kiểu vnchKey**, **hỗ trợ phương ngữ Nam (`dz-`)**, **Gõ tắt (Macro) có hoàn nguyên**, và **Glide Typing (vuốt để gõ)** gọn nhẹ.
 
 > Tài liệu chi tiết cho người mới bắt đầu:
