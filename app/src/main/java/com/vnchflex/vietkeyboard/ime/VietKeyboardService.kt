@@ -678,7 +678,31 @@ class VietKeyboardService : InputMethodService() {
         }
     }
 
+    private fun tryExpandMacroOnTrigger(c: Char): Boolean {
+        if (!prefs.macroEnabled || !isMacroTrigger(c)) return false
+        val ic = currentInputConnection ?: return false
+        markOwnIcEdit()
+        val finishedWord = if (isVietnameseMode) vnEngine.composingText else enComposing.toString()
+        val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedWord
+        val composingLen = if (isVietnameseMode) finishedWord.length else 0
+        if (tokenForMacro.isEmpty()) return false
+        if (!macroEngine.tryExpand(ic, c, beforeCursor = tokenForMacro, composingLength = composingLen)) {
+            return false
+        }
+        currentTokenBuffer.clear()
+        enComposing.clear()
+        if (finishedWord.isNotEmpty()) recordCommittedWord(finishedWord)
+        if (isVietnameseMode) vnEngine.reset()
+        justExpandedMacroWithSpace = (c == ' ')
+        lastAutoCorrection = null
+        trackCommittedChar(c)
+        updateAutoCapitalization()
+        scheduleSuggestionsUpdate("")
+        return true
+    }
+
     private fun onDigitOrSymbol(text: String) {
+        if (text.length == 1 && tryExpandMacroOnTrigger(text[0])) return
         commitRaw(text)
     }
 
@@ -695,6 +719,7 @@ class VietKeyboardService : InputMethodService() {
             }
             return
         }
+        if (symbol.length == 1 && tryExpandMacroOnTrigger(symbol[0])) return
         commitRaw(symbol)
     }
 
