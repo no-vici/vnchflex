@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="160" height="160">
+  <!-- Golden-yellow rounded-square keycap -->
+  <rect x="21" y="21" width="66" height="66" rx="10" ry="10" fill="#F5C400" />
+
+  <!-- Three horizontal red stripes across the middle -->
+  <rect x="21" y="44" width="66" height="4.5" fill="#D32F2F" />
+  <rect x="21" y="51.75" width="66" height="4.5" fill="#D32F2F" />
+  <rect x="21" y="59.5" width="66" height="4.5" fill="#D32F2F" />
+
+  <!-- Stylized tilted Vietnamese conical hat (nón lá) -->
+  <path d="M53,27.5 L34,37.5 Q53,34.5 70,35.5 Z" fill="#1E242B" />
+
+  <!-- Soft rounded "V" -->
+  <path d="M35,44 L44,68 L53,44" fill="none" stroke="#1E242B" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Soft rounded "F" -->
+  <path d="M60,68 L60,44 L73,44 M60,56 L70,56" fill="none" stroke="#1E242B" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
