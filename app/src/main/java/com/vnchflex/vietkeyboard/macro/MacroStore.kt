@@ -11,18 +11,23 @@ import org.json.JSONObject
 class MacroStore(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private var cache: List<Macro>? = null
+    private var lastRaw: String? = null
 
     fun load(): List<Macro> {
-        cache?.let { return it }
         val raw = prefs.getString(KEY_MACROS, null)
+        val cached = cache
+        if (cached != null && raw == lastRaw) return cached
         val loaded = if (raw == null) defaultMacros() else runCatching { parse(raw) }.getOrElse { defaultMacros() }
+        lastRaw = raw
         cache = loaded
         return loaded
     }
 
     fun save(macros: List<Macro>) {
+        val raw = serialize(macros)
+        lastRaw = raw
         cache = macros.toList()
-        prefs.edit().putString(KEY_MACROS, serialize(macros)).apply()
+        prefs.edit().putString(KEY_MACROS, raw).apply()
     }
 
     fun resetToDefaults(): List<Macro> {

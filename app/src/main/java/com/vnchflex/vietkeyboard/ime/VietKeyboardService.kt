@@ -1876,6 +1876,15 @@ class VietKeyboardService : InputMethodService() {
         if (isSelected != hasTextSelection) {
             updateSelectionToolbarState(isSelected)
         }
+        val composingClearedByApp = candidatesStart == -1 && candidatesEnd == -1 &&
+            (vnEngine.isComposing || enComposing.isNotEmpty())
+        if (composingClearedByApp) {
+            vnEngine.reset()
+            enComposing.clear()
+            currentTokenBuffer.clear()
+            updateSuggestions("")
+            return
+        }
         if (oldSelStart == newSelStart && oldSelEnd == newSelEnd) return
         if (System.currentTimeMillis() - lastOwnIcEditMs < 200L) return
         val ic = currentInputConnection
