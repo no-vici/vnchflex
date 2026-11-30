@@ -301,6 +301,12 @@ class VietKeyboardService : InputMethodService() {
         vnEngine.relaxedCoda = prefs.relaxedCoda
         vnEngine.southernDialectAndGenZ = prefs.southernDialectAndGenZ
         vnEngine.userWhitelist = prefs.englishWhitelist
+        if (::suggestionEngine.isInitialized) {
+            suggestionEngine.modernOrthography = prefs.modernOrthography
+        }
+        if (::onnxCorrector.isInitialized) {
+            onnxCorrector.modernOrthography = prefs.modernOrthography
+        }
     }
 
     private fun applyPreferencesToView() {

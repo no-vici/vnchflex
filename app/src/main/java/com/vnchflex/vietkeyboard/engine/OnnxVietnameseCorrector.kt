@@ -14,6 +14,8 @@ import java.nio.LongBuffer
  */
 class OnnxVietnameseCorrector(private val context: Context) {
 
+    var modernOrthography: Boolean = false
+
     private var env: OrtEnvironment? = null
     private var session: OrtSession? = null
     private var char2Id: Map<Char, Int> = emptyMap()
@@ -59,22 +61,64 @@ class OnnxVietnameseCorrector(private val context: Context) {
      */
     fun correctSentence(input: String): String {
         if (!isReady || input.isBlank()) return input
-        if (input.length <= 128) return correctChunk(input)
+        val rawOut = if (input.length <= 128) {
+            correctChunk(input)
+        } else {
+            val sb = StringBuilder(input.length)
+            var start = 0
+            while (start < input.length) {
+                var end = (start + 128).coerceAtMost(input.length)
+                if (end < input.length) {
+                    val lastBreak = input.lastIndexOfAny(charArrayOf('\n', '.', '!', '?', ' '), startIndex = end - 1)
+                    if (lastBreak > start + 32) {
+                        end = lastBreak + 1
+                    }
+                }
+                sb.append(correctChunk(input.substring(start, end)))
+                start = end
+            }
+            sb.toString()
+        }
+        return applyOrthographyStyle(rawOut)
+    }
 
-        val sb = StringBuilder(input.length)
-        var start = 0
-        while (start < input.length) {
-            var end = (start + 128).coerceAtMost(input.length)
-            if (end < input.length) {
-                val lastBreak = input.lastIndexOfAny(charArrayOf('\n', '.', '!', '?', ' '), startIndex = end - 1)
-                if (lastBreak > start + 32) {
-                    end = lastBreak + 1
+    private fun applyOrthographyStyle(text: String): String {
+        val wordRegex = Regex("[\\p{L}]+")
+        return wordRegex.replace(text) { match ->
+            val w = match.value
+            if (!modernOrthography) {
+                var res = w
+                    .replace("oà", "òa").replace("oá", "óa").replace("oả", "ỏa").replace("oã", "õa").replace("oạ", "ọa")
+                    .replace("Oà", "Òa").replace("Oá", "Óa").replace("Oả", "Ỏa").replace("Oã", "Õa").replace("Oạ", "Ọa")
+                    .replace("oè", "òe").replace("oé", "óe").replace("oẻ", "ỏe").replace("oẽ", "õe").replace("oẹ", "ọe")
+                    .replace("Oè", "Òe").replace("Oé", "Óe").replace("Oẻ", "Ỏe").replace("Oẽ", "Õe").replace("Oẹ", "Ọe")
+                    .replace("ưà", "ừa").replace("ưá", "ứa").replace("ưả", "ửa").replace("ưã", "ữa").replace("ưạ", "ựa")
+                    .replace("Ưà", "Ừa").replace("Ưá", "Ứa").replace("Ưả", "Ửa").replace("Ưã", "Ữa").replace("Ưạ", "Ựa")
+                if (!res.startsWith("qu", ignoreCase = true)) {
+                    res = res
+                        .replace("uỳ", "ùy").replace("uý", "úy").replace("uỷ", "ủy").replace("uỹ", "ũy").replace("uỵ", "ụy")
+                        .replace("Uỳ", "Ùy").replace("Uý", "Úy").replace("Uỷ", "Ủy").replace("Uỹ", "Ũy").replace("Uỵ", "Ụy")
+                }
+                res
+            } else {
+                w.replace(Regex("(?i)(?<![q])([òóỏõọ])a$")) { m ->
+                    when (m.groupValues[1]) {
+                        "ò" -> "oà"; "ó" -> "oá"; "ỏ" -> "oả"; "õ" -> "oã"; "ọ" -> "oạ"
+                        "Ò" -> "Oà"; "Ó" -> "Oá"; "Ỏ" -> "Oả"; "Õ" -> "Oã"; else -> "Oạ"
+                    }
+                }.replace(Regex("(?i)(?<![q])([òóỏõọ])e$")) { m ->
+                    when (m.groupValues[1]) {
+                        "ò" -> "oè"; "ó" -> "oé"; "ỏ" -> "oẻ"; "õ" -> "oẽ"; "ọ" -> "oẹ"
+                        "Ò" -> "Oè"; "Ó" -> "Oé"; "Ỏ" -> "Oẻ"; "Õ" -> "Oẽ"; else -> "Oẹ"
+                    }
+                }.replace(Regex("(?i)(?<![q])([ùúủũụ])y$")) { m ->
+                    when (m.groupValues[1]) {
+                        "ù" -> "uỳ"; "ú" -> "uý"; "ủ" -> "uỷ"; "ũ" -> "uỹ"; "ụ" -> "uỵ"
+                        "Ù" -> "Uỳ"; "Ú" -> "Uý"; "Ủ" -> "Uỷ"; "Ũ" -> "Uỹ"; else -> "Uỵ"
+                    }
                 }
             }
-            sb.append(correctChunk(input.substring(start, end)))
-            start = end
         }
-        return sb.toString()
     }
 
     private fun correctChunk(input: String): String {

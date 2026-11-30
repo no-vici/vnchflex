@@ -29,6 +29,26 @@ class SuggestionEngine(context: Context? = null) {
     private val writeLock = rwLock.writeLock()
     private val trainedData = loadTrainedDataAsset(context)
 
+    var modernOrthography: Boolean = false
+
+    fun normalizeOrthography(word: String): String {
+        if (modernOrthography || word.length < 2) return word
+        var res = word
+            .replace("oà", "òa").replace("oá", "óa").replace("oả", "ỏa").replace("oã", "õa").replace("oạ", "ọa")
+            .replace("Oà", "Òa").replace("Oá", "Óa").replace("Oả", "Ỏa").replace("Oã", "Õa").replace("Oạ", "Ọa")
+            .replace("oè", "òe").replace("oé", "óe").replace("oẻ", "ỏe").replace("oẽ", "õe").replace("oẹ", "ọe")
+            .replace("Oè", "Òe").replace("Oé", "Óe").replace("Oẻ", "Ỏe").replace("Oẽ", "Õe").replace("Oẹ", "Ọe")
+            .replace("ưà", "ừa").replace("ưá", "ứa").replace("ưả", "ửa").replace("ưã", "ữa").replace("ưạ", "ựa")
+            .replace("Ưà", "Ừa").replace("Ưá", "Ứa").replace("Ưả", "Ửa").replace("Ưã", "Ữa").replace("Ưạ", "Ựa")
+
+        if (!res.startsWith("qu", ignoreCase = true)) {
+            res = res
+                .replace("uỳ", "ùy").replace("uý", "úy").replace("uỷ", "ủy").replace("uỹ", "ũy").replace("uỵ", "ụy")
+                .replace("Uỳ", "Ùy").replace("Uý", "Úy").replace("Uỷ", "Ủy").replace("Uỹ", "Ũy").replace("Uỵ", "Ụy")
+        }
+        return res
+    }
+
     // Unigram dictionary with base frequency weights (including Southern Vietnamese dialect words: dzìa, dzách, dzô, dzậy, dzọt, dzui...)
     private val coreUnigramWeights: Map<String, Int> = buildMap {
         val highFreq = mapOf(
@@ -760,7 +780,8 @@ class SuggestionEngine(context: Context? = null) {
                 .sortedByDescending { it.second }
 
             scoredCandidates.forEach { (candidate, _) ->
-                val cased = if (isUpperFirst) candidate.replaceFirstChar { it.uppercaseChar() } else candidate
+                val normalized = normalizeOrthography(candidate)
+                val cased = if (isUpperFirst) normalized.replaceFirstChar { it.uppercaseChar() } else normalized
                 if (!results.contains(cased)) results.add(cased)
             }
 
@@ -811,7 +832,7 @@ class SuggestionEngine(context: Context? = null) {
                 }
             }
 
-            return candidates.take(limit)
+            return candidates.map { normalizeOrthography(it) }.distinct().take(limit)
         } finally {
             readLock.unlock()
         }
@@ -948,7 +969,7 @@ class SuggestionEngine(context: Context? = null) {
             readLock.unlock()
         }
 
-        val chosen = bestCandidate ?: return null
+        val chosen = normalizeOrthography(bestCandidate ?: return null)
         return when {
             clean.all { it.isUpperCase() } -> chosen.uppercase()
             clean.first().isUpperCase() -> chosen.replaceFirstChar { it.uppercaseChar() }
