@@ -27,7 +27,7 @@ class VietnameseEngine {
     }
 
     var freeTonePlacement: Boolean = true
-    var modernOrthography: Boolean = true
+    var modernOrthography: Boolean = false
     var quickTelex: Boolean = false
     var relaxedCoda: Boolean = false
     /** Cho phép gõ từ phương ngữ Nam Bộ (`dzìa`, `dzách`, `dzô`...) và phụ âm mở rộng (`f, j, w, z`) chuẩn vnchKey */
@@ -97,7 +97,22 @@ class VietnameseEngine {
     fun commit(ic: InputConnection) {
         if (renderedOutput.isEmpty() && rawChars.isEmpty()) return
         if (useComposingSpan && renderedOutput.isNotEmpty()) {
-            val finalStr = editorTextFor(renderedOutput)
+            val normalized = if (!modernOrthography && renderedOutput.length >= 2) {
+                var res = renderedOutput
+                    .replace("oà", "òa").replace("oá", "óa").replace("oả", "ỏa").replace("oã", "õa").replace("oạ", "ọa")
+                    .replace("Oà", "Òa").replace("Oá", "Óa").replace("Oả", "Ỏa").replace("Oã", "Õa").replace("Oạ", "Ọa")
+                    .replace("oè", "òe").replace("oé", "óe").replace("oẻ", "ỏe").replace("oẽ", "õe").replace("oẹ", "ọe")
+                    .replace("Oè", "Òe").replace("Oé", "Óe").replace("Oẻ", "Ỏe").replace("Oẽ", "Õe").replace("Oẹ", "Ọe")
+                if (!res.startsWith("qu", ignoreCase = true)) {
+                    res = res
+                        .replace("uỳ", "ùy").replace("uý", "úy").replace("uỷ", "ủy").replace("uỹ", "ũy").replace("uỵ", "ụy")
+                        .replace("Uỳ", "Ùy").replace("Uý", "Úy").replace("Uỷ", "Ủy").replace("Uỹ", "Ũy").replace("Uỵ", "Ụy")
+                }
+                res
+            } else {
+                renderedOutput
+            }
+            val finalStr = editorTextFor(normalized)
             ic.beginBatchEdit()
             try {
                 ic.setComposingText(finalStr, 1)

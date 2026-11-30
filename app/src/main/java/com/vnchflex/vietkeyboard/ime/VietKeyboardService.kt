@@ -918,7 +918,7 @@ class VietKeyboardService : InputMethodService() {
                 val finalWord = if (vnEngine.stripAccentsOnCommit) {
                     com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(finishedWord)
                 } else {
-                    finishedWord
+                    applyUserOrthography(finishedWord)
                 }
                 vnEngine.reset()
                 ic.beginBatchEdit()
@@ -1872,6 +1872,11 @@ class VietKeyboardService : InputMethodService() {
     private var composingBrokenStrikes: Int = 0
     private var expectedNonComposingSnapshot: String = ""
     private var stripAccentStrikes: Int = 0
+
+    private fun applyUserOrthography(text: String): String {
+        if (prefs.modernOrthography || text.length < 2) return text
+        return if (::suggestionEngine.isInitialized) suggestionEngine.normalizeOrthography(text) else text
+    }
 
     private fun isBankingApp(pkg: String): Boolean {
         if (pkg.isEmpty()) return false
