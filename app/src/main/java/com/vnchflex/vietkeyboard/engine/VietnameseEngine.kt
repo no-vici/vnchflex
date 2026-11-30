@@ -47,7 +47,7 @@ class VietnameseEngine {
     fun configureForTargetPackage(packageName: String?, customPackages: Set<String>) {
         val pkg = packageName.orEmpty()
         useComposingSpan = pkg.isEmpty() || (
-            pkg !in customPackages &&
+            !customPackages.any { it.equals(pkg, ignoreCase = true) } &&
             !pkg.contains("bank", ignoreCase = true) &&
             !pkg.contains("ipay", ignoreCase = true)
         )
@@ -160,9 +160,11 @@ class VietnameseEngine {
                 ic.commitText("", 1)
             } else if (renderedOutput.isNotEmpty()) {
                 // Non-composing mode: text was committed directly, so remove it from editor.
-                ic.deleteSurroundingText(renderedOutput.length, 0)
+                ic.deleteSurroundingText(editorTextFor(renderedOutput).length, 0)
             }
         }
+        lastRawSnapshot = null
+        lastRenderedSnapshot = null
         rawChars.clear()
         renderedOutput = ""
     }
@@ -171,13 +173,15 @@ class VietnameseEngine {
      * Post-commit editing (chuẩn vnchKey): nạp lại từ đã gõ trước con trỏ vào bộ đệm
      * để người dùng có thể sửa dấu hoặc xóa lùi tiếp trên từ đó.
      * Biến từ đó thành composing span để lần gõ kế tiếp thay thế đúng, không bị dính/nhân đôi.
+     * Lưu ý: Ở chế độ không dùng composing span (app ngân hàng / Telegram), không nạp lại từ cũ
+     * để tránh xung đột với TextWatcher định dạng lại chữ trên mỗi phím xóa.
      */
     fun rehydrateWord(word: String, ic: InputConnection? = null) {
-        if (word.isEmpty()) return
+        if (word.isEmpty() || !useComposingSpan) return
         rawChars.clear()
         rawChars.addAll(rawKeysFor(word).toList())
         renderedOutput = word
-        if (ic != null && useComposingSpan) {
+        if (ic != null) {
             ic.beginBatchEdit()
             try {
                 ic.deleteSurroundingText(word.length, 0)

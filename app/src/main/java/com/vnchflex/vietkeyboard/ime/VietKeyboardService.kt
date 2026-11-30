@@ -266,12 +266,13 @@ class VietKeyboardService : InputMethodService() {
         forceRawAsciiForField = shouldForceRawAsciiInput(attribute)
         noSuggestionsForField = shouldDisableSuggestions(attribute)
         currentTargetPackage = attribute?.packageName.orEmpty()
-        expectedComposingSnapshot = ""
-        composingBrokenStrikes = 0
-        expectedNonComposingSnapshot = ""
-        stripAccentStrikes = 0
-        vnEngine.stripAccentsOnCommit = isBankingApp(currentTargetPackage)
-        vnEngine.configureForTargetPackage(attribute?.packageName, prefs.nonComposingPackages)
+        val nonComposingList = prefs.nonComposingPackages
+        val isCustomNonComposing = currentTargetPackage.isNotEmpty() &&
+            !isTelegramPackage(currentTargetPackage) &&
+            nonComposingList.any { it.equals(currentTargetPackage, ignoreCase = true) }
+        vnEngine.stripAccentsOnCommit = isBankingApp(currentTargetPackage) ||
+            (prefs.bankingNoDeleteMode && isCustomNonComposing)
+        vnEngine.configureForTargetPackage(currentTargetPackage, nonComposingList)
         currentTokenBuffer.clear()
         enComposing.clear()
         lastGlideCommittedLength = 0
@@ -282,7 +283,6 @@ class VietKeyboardService : InputMethodService() {
         updateSelectionToolbarState(initStart >= 0 && initEnd >= 0 && initStart != initEnd)
         trackCommittedChar(null)
         syncPreferencesToEngines()
-        vnEngine.useComposingSpan = !isTelegramPackage(attribute?.packageName ?: currentInputEditorInfo?.packageName)
         currentInputConnection?.let { vnEngine.commit(it) } ?: vnEngine.reset()
         updateSuggestions("")
         showMode(Mode.LETTERS)
@@ -838,8 +838,6 @@ class VietKeyboardService : InputMethodService() {
         }
         if (!isVietnameseMode || forceRawAsciiForField) {
             if (isMacroTrigger(c)) {
-            expectedComposingSnapshot = ""
-            expectedNonComposingSnapshot = ""
                 val finishedEn = enComposing.toString()
                 val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedEn
                 enComposing.clear()
@@ -875,8 +873,6 @@ class VietKeyboardService : InputMethodService() {
             return
         }
         if (isMacroTrigger(c)) {
-            expectedComposingSnapshot = ""
-            expectedNonComposingSnapshot = ""
             val finishedWord = vnEngine.composingText
             val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedWord
             val composingLen = finishedWord.length
@@ -966,7 +962,7 @@ class VietKeyboardService : InputMethodService() {
 
     private fun resyncAfterBackspaceRepeat() {
         val ic = currentInputConnection ?: return
-        if (mode != Mode.LETTERS || !isVietnameseMode) {
+        if (mode != Mode.LETTERS || !isVietnameseMode || !vnEngine.useComposingSpan) {
             vnEngine.reset()
             return
         }
@@ -1075,7 +1071,7 @@ class VietKeyboardService : InputMethodService() {
         }
 
         // 3. Delete 1 char; if we land on a word, rehydrate it as composing in one batch
-        if (!backspaceRepeating && mode == Mode.LETTERS && isVietnameseMode) {
+        if (!backspaceRepeating && mode == Mode.LETTERS && isVietnameseMode && vnEngine.useComposingSpan) {
             val before = ic.getTextBeforeCursor(33, 0)?.toString().orEmpty()
             if (before.isNotEmpty()) {
                 val afterDel = before.dropLast(1)
@@ -1863,10 +1859,6 @@ class VietKeyboardService : InputMethodService() {
     private var forceRawAsciiForField: Boolean = false
     private var noSuggestionsForField: Boolean = false
     private var currentTargetPackage: String = ""
-    private var expectedComposingSnapshot: String = ""
-    private var composingBrokenStrikes: Int = 0
-    private var expectedNonComposingSnapshot: String = ""
-    private var stripAccentStrikes: Int = 0
 
     private fun isBankingApp(pkg: String): Boolean {
         if (pkg.isEmpty()) return false
@@ -1883,61 +1875,6 @@ class VietKeyboardService : InputMethodService() {
             lower == "com.vnpay.vpbankonline" ||
             lower.contains("bank") ||
             lower.contains("ipay")
-    }
-
-    private fun isNoDeleteCompatibilityTarget(): Boolean {
-        if (!prefs.bankingNoDeleteMode) return false
-        val pkg = currentTargetPackage
-        if (pkg.isEmpty() || isTelegramPackage(pkg)) return false
-        val lower = pkg.lowercase()
-        return prefs.nonComposingPackages.any { it.equals(pkg, ignoreCase = true) } ||
-            lower.contains("bank") ||
-            lower.contains("ipay")
-    }
-
-    private fun verifyNonComposingIntegrity(ic: android.view.inputmethod.InputConnection) {
-        if (vnEngine.useComposingSpan || vnEngine.stripAccentsOnCommit || expectedNonComposingSnapshot.isEmpty()) return
-
-        val before = ic.getTextBeforeCursor(expectedNonComposingSnapshot.length, 0)?.toString() ?: return
-        if (!before.endsWith(expectedNonComposingSnapshot)) {
-            stripAccentStrikes++
-            vnEngine.stripAccentsOnCommit = true
-            val actualTail = before.takeLastWhile { it.isLetter() }
-            val cleanEditorWord = com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(vnEngine.composingText)
-            if (actualTail.isNotEmpty() && actualTail != cleanEditorWord) {
-                ic.beginBatchEdit()
-                ic.deleteSurroundingText(actualTail.length, 0)
-                ic.commitText(cleanEditorWord, 1)
-                ic.endBatchEdit()
-            }
-            expectedNonComposingSnapshot = ""
-        } else {
-            stripAccentStrikes = 0
-        }
-    }
-
-    private fun verifyComposingIntegrity(ic: android.view.inputmethod.InputConnection) {
-        if (!vnEngine.useComposingSpan || expectedComposingSnapshot.isEmpty()) return
-
-        val before = ic.getTextBeforeCursor(expectedComposingSnapshot.length, 0)?.toString() ?: return
-        val isBroken = !before.endsWith(expectedComposingSnapshot)
-
-        if (isBroken) {
-            composingBrokenStrikes++
-            if (before.isEmpty() || composingBrokenStrikes >= 2) {
-                vnEngine.useComposingSpan = false
-                expectedComposingSnapshot = ""
-                if (currentTargetPackage.isNotEmpty()) {
-                    prefs.addNonComposingPackage(currentTargetPackage)
-                }
-                val currentWord = vnEngine.composingText
-                if (currentWord.isNotEmpty()) {
-                    ic.commitText(currentWord, 1)
-                }
-            }
-        } else {
-            composingBrokenStrikes = 0
-        }
     }
 
     private fun shouldForceRawAsciiInput(info: EditorInfo?): Boolean {

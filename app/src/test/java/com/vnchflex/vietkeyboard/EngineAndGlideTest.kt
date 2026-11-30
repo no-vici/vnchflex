@@ -165,4 +165,37 @@ class EngineAndGlideTest {
         assertTrue("hòa phải được coi là từ đúng ở chánh tả cũ", suggestion.isKnownWord("hòa"))
         assertEquals("hóa", suggestion.normalizeOrthography("hoá"))
     }
+
+    @Test
+    fun nonComposingBankingTransferNoteNoDuplicateAndCleanBackspace() {
+        val rec = RecordingInputConnection()
+        val engine = VietnameseEngine()
+        engine.configureForTargetPackage("com.vcb", setOf("com.VCB", "mobile.acb.com.vn"))
+        engine.stripAccentsOnCommit = true
+
+        assertTrue("useComposingSpan must be false for banking apps", !engine.useComposingSpan)
+
+        // Gõ "chuyeenr" -> composingText vẫn có dấu "chuyển" cho thanh gợi ý,
+        // nhưng editor chỉ nhận đúng 6 lần commitText("c"), ("h"), ("u"), ("y"), ("e"), ("n") và 0 lần xóa lùi!
+        "chuyeenr".forEach { engine.onChar(it, rec.ic) }
+        assertEquals("chuyển", engine.composingText)
+        assertEquals(0, rec.calls.count { it.first == "setComposingText" })
+        assertEquals(0, rec.calls.count { it.first == "deleteSurroundingText" })
+        val committedChars = rec.calls.filter { it.first == "commitText" }.joinToString("") { it.second.substringBefore("|") }
+        assertEquals("chuyen", committedChars)
+
+        // Bấm Backspace 1 lần -> chỉ xóa 1 ký tự 'n', không rehydrate hay ghi đè lại cả từ
+        rec.calls.clear()
+        assertTrue(engine.onBackspace(rec.ic))
+        assertEquals(1, rec.calls.count { it.first == "deleteSurroundingText" })
+        assertEquals("1|0", rec.calls.first { it.first == "deleteSurroundingText" }.second)
+        assertEquals(0, rec.calls.count { it.first == "commitText" })
+
+        // rehydrateWord phải bị bỏ qua hoàn toàn khi useComposingSpan == false
+        rec.calls.clear()
+        engine.reset()
+        engine.rehydrateWord("CHUYEN", rec.ic)
+        assertTrue(!engine.isComposing)
+        assertEquals(0, rec.calls.size)
+    }
 }
