@@ -38,6 +38,10 @@ class VietnameseEngine {
     var userWhitelist: Set<String> = emptySet()
     /** Dùng composing span (gạch chân). Tắt cho app có vấn đề lag/underline như Telegram. */
     var useComposingSpan: Boolean = true
+    var stripAccentsOnCommit: Boolean = false
+
+    private fun editorTextFor(raw: String): String =
+        if (stripAccentsOnCommit) DiacriticUtils.strip(raw) else raw
 
     /** Tắt composing span (dùng deleteSurroundingText + commitText) cho Telegram và app ngân hàng */
     fun configureForTargetPackage(packageName: String?, customPackages: Set<String>) {
@@ -161,20 +165,22 @@ class VietnameseEngine {
     }
 
     private fun replaceComposingDirect(ic: InputConnection, prevText: String, newText: String) {
+        val prevEditor = editorTextFor(prevText)
+        val nextEditor = editorTextFor(newText)
         ic.beginBatchEdit()
         try {
-            if (newText.isEmpty()) {
-                if (prevText.isNotEmpty()) {
-                    if (useComposingSpan) ic.commitText("", 1) else ic.deleteSurroundingText(prevText.length, 0)
+            if (nextEditor.isEmpty()) {
+                if (prevEditor.isNotEmpty()) {
+                    if (useComposingSpan) ic.commitText("", 1) else ic.deleteSurroundingText(prevEditor.length, 0)
                 }
             } else if (useComposingSpan) {
-                ic.setComposingText(newText, 1)
+                ic.setComposingText(nextEditor, 1)
             } else {
                 var common = 0
-                val maxCommon = minOf(prevText.length, newText.length)
-                while (common < maxCommon && prevText[common] == newText[common]) common++
-                val delCount = prevText.length - common
-                val appendStr = newText.substring(common)
+                val maxCommon = minOf(prevEditor.length, nextEditor.length)
+                while (common < maxCommon && prevEditor[common] == nextEditor[common]) common++
+                val delCount = prevEditor.length - common
+                val appendStr = nextEditor.substring(common)
                 if (delCount > 0) ic.deleteSurroundingText(delCount, 0)
                 if (appendStr.isNotEmpty()) ic.commitText(appendStr, 1)
             }

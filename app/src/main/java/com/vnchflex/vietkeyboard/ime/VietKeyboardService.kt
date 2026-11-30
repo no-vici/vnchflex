@@ -268,6 +268,9 @@ class VietKeyboardService : InputMethodService() {
         currentTargetPackage = attribute?.packageName.orEmpty()
         expectedComposingSnapshot = ""
         composingBrokenStrikes = 0
+        expectedNonComposingSnapshot = ""
+        stripAccentStrikes = 0
+        vnEngine.stripAccentsOnCommit = false
         vnEngine.configureForTargetPackage(attribute?.packageName, prefs.nonComposingPackages)
         currentTokenBuffer.clear()
         enComposing.clear()
@@ -824,6 +827,7 @@ class VietKeyboardService : InputMethodService() {
         if (!isVietnameseMode || forceRawAsciiForField) {
             if (isMacroTrigger(c)) {
             expectedComposingSnapshot = ""
+            expectedNonComposingSnapshot = ""
                 val finishedEn = enComposing.toString()
                 val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedEn
                 enComposing.clear()
@@ -860,6 +864,7 @@ class VietKeyboardService : InputMethodService() {
         }
         if (isMacroTrigger(c)) {
             expectedComposingSnapshot = ""
+            expectedNonComposingSnapshot = ""
             val finishedWord = vnEngine.composingText
             val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedWord
             val composingLen = finishedWord.length
@@ -919,18 +924,33 @@ class VietKeyboardService : InputMethodService() {
 
         lastAutoCorrection = null
         justExpandedMacroWithSpace = false
-        if (vnEngine.isComposing && vnEngine.useComposingSpan) {
-            verifyComposingIntegrity(ic)
+        if (vnEngine.isComposing) {
+            if (vnEngine.useComposingSpan) {
+                verifyComposingIntegrity(ic)
+            } else {
+                verifyNonComposingIntegrity(ic)
+            }
         }
         val handled = vnEngine.onChar(c, ic)
         if (!handled) {
             vnEngine.commit(ic)
             ic.commitText(c.toString(), 1)
         }
-        expectedComposingSnapshot = if (vnEngine.useComposingSpan && vnEngine.isComposing) {
-            vnEngine.composingText
+        if (vnEngine.isComposing) {
+            if (vnEngine.useComposingSpan) {
+                expectedComposingSnapshot = vnEngine.composingText
+                expectedNonComposingSnapshot = ""
+            } else {
+                expectedNonComposingSnapshot = if (vnEngine.stripAccentsOnCommit) {
+                    com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(vnEngine.composingText)
+                } else {
+                    vnEngine.composingText
+                }
+                expectedComposingSnapshot = ""
+            }
         } else {
-            ""
+            expectedComposingSnapshot = ""
+            expectedNonComposingSnapshot = ""
         }
         if (c.isLetterOrDigit()) {
             currentTokenBuffer.append(c)
@@ -1823,17 +1843,22 @@ class VietKeyboardService : InputMethodService() {
         justExpandedMacroWithSpace = false
         val ic = currentInputConnection ?: return
         markOwnIcEdit()
+        val textToCommit = if (vnEngine.stripAccentsOnCommit) {
+            com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(word)
+        } else {
+            word
+        }
         val composing = vnEngine.composingText
         if (composing.isNotEmpty()) {
             // Replace composing span with suggestion
             vnEngine.reset(ic)
-            ic.commitText("$word ", 1)
+            ic.commitText("$textToCommit ", 1)
         } else if (!isVietnameseMode && enComposing.isNotEmpty()) {
             val len = enComposing.length
             enComposing.clear()
             ic.beginBatchEdit()
             ic.deleteSurroundingText(len, 0)
-            ic.commitText("$word ", 1)
+            ic.commitText("$textToCommit ", 1)
             ic.endBatchEdit()
         } else {
             vnEngine.reset(ic)
@@ -1841,7 +1866,7 @@ class VietKeyboardService : InputMethodService() {
             val prefix = before.takeLastWhile { it.isLetter() }
             ic.beginBatchEdit()
             if (prefix.isNotEmpty()) ic.deleteSurroundingText(prefix.length, 0)
-            ic.commitText("$word ", 1)
+            ic.commitText("$textToCommit ", 1)
             ic.endBatchEdit()
         }
         recordCommittedWord(word, forceImmediate = true)
@@ -1855,6 +1880,29 @@ class VietKeyboardService : InputMethodService() {
     private var currentTargetPackage: String = ""
     private var expectedComposingSnapshot: String = ""
     private var composingBrokenStrikes: Int = 0
+    private var expectedNonComposingSnapshot: String = ""
+    private var stripAccentStrikes: Int = 0
+
+    private fun verifyNonComposingIntegrity(ic: android.view.inputmethod.InputConnection) {
+        if (vnEngine.useComposingSpan || vnEngine.stripAccentsOnCommit || expectedNonComposingSnapshot.isEmpty()) return
+
+        val before = ic.getTextBeforeCursor(expectedNonComposingSnapshot.length, 0)?.toString() ?: return
+        if (!before.endsWith(expectedNonComposingSnapshot)) {
+            stripAccentStrikes++
+            vnEngine.stripAccentsOnCommit = true
+            val actualTail = before.takeLastWhile { it.isLetter() }
+            val cleanEditorWord = com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(vnEngine.composingText)
+            if (actualTail.isNotEmpty() && actualTail != cleanEditorWord) {
+                ic.beginBatchEdit()
+                ic.deleteSurroundingText(actualTail.length, 0)
+                ic.commitText(cleanEditorWord, 1)
+                ic.endBatchEdit()
+            }
+            expectedNonComposingSnapshot = ""
+        } else {
+            stripAccentStrikes = 0
+        }
+    }
 
     private fun verifyComposingIntegrity(ic: android.view.inputmethod.InputConnection) {
         if (!vnEngine.useComposingSpan || expectedComposingSnapshot.isEmpty()) return
