@@ -9,7 +9,7 @@ import java.io.File
 import java.nio.LongBuffer
 
 /**
- * Bộ sửa lỗi dấu thanh & chính tả Tiếng Việt 100% offline chạy trên ONNX Runtime Android.
+ * Bộ sửa lỗi dấu thanh & chánh tả Tiếng Việt 100% offline chạy trên ONNX Runtime Android.
  * Tự động nạp `vi_corrector.onnx` + `vi_corrector_vocab.json` từ `filesDir/models/` hoặc `assets/` nếu có.
  */
 class OnnxVietnameseCorrector(private val context: Context) {
@@ -57,7 +57,7 @@ class OnnxVietnameseCorrector(private val context: Context) {
     }
 
     /**
-     * Sửa lỗi dấu & chính tả cho một câu hoặc đoạn văn bản (tự động chia nhỏ theo ranh giới câu/từ nếu > 128 ký tự).
+     * Sửa lỗi dấu & chánh tả cho một câu hoặc đoạn văn bản (tự động chia nhỏ theo ranh giới câu/từ nếu > 128 ký tự).
      */
     fun correctSentence(input: String): String {
         if (!isReady || input.isBlank()) return input

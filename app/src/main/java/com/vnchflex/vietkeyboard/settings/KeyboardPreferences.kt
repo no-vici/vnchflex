@@ -143,7 +143,7 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getBoolean("pref_double_space_period", true)
         set(v) = prefs.edit().putBoolean("pref_double_space_period", v).apply()
 
-    /** Kiểm tra chính tả (Spell check) */
+    /** Kiểm tra chánh tả (Spell check) */
     var spellCheck: Boolean
         get() = prefs.getBoolean("pref_spell_check", true)
         set(v) = prefs.edit().putBoolean("pref_spell_check", v).apply()

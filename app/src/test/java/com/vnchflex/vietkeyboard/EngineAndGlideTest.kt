@@ -49,7 +49,7 @@ class EngineAndGlideTest {
         assertEquals("thuỷ", engine.transformTelex("thuyr".toList()))
         assertEquals("quý", engine.transformTelex("quys".toList()))
 
-        // 4. Đồng bộ chuẩn hóa chính tả trong SuggestionEngine
+        // 4. Đồng bộ chuẩn hóa chánh tả trong SuggestionEngine
         val suggestion = SuggestionEngine(null).apply { modernOrthography = false }
         assertEquals("hòa", suggestion.normalizeOrthography("hoà"))
         assertEquals("khỏe", suggestion.normalizeOrthography("khoẻ"))

@@ -32,7 +32,7 @@ import org.json.JSONObject
  * Gboard-identical Settings Activity + vnchKey Free Diacritics & Macro Editor.
  *
  * Menu structure identical to Gboard:
- * 1. Ngôn ngữ & Kiểu gõ (Languages & vnchKey Free Diacritics: Telex Tự Do, VNI, Dấu trước âm SenFlex, Chính tả)
+ * 1. Ngôn ngữ & Kiểu gõ (Languages & vnchKey Free Diacritics: Telex Tự Do, VNI, Dấu trước âm SenFlex, Chánh tả)
  * 2. Tùy chọn (Preferences: Hàng phím số, Phím chuyển ngôn ngữ, Nhấn giữ lấy ký hiệu, Chiều cao, Một tay, Âm thanh, Rung, Phóng to phím, Độ trễ nhấn giữ)
  * 3. Giao diện (Theme: Gboard Light, Gboard Dark, Material You, Đường viền phím)
  * 4. Sửa văn bản (Text correction: Dải đề xuất, Đề xuất từ tiếp theo, Chặn từ phản cảm, Tự động sửa, Hoàn tác khi xóa lùi, Tự động viết hoa, Nhấn đúp dấu cách)
@@ -632,8 +632,8 @@ class SettingsActivity : AppCompatActivity() {
         ) { prefs.doubleSpacePeriod = it }
 
         addSwitchItem(
-            title = "Kiểm tra chính tả (Spell check)",
-            subtitle = "Đánh dấu các từ sai chính tả khi nhập",
+            title = "Kiểm tra chánh tả (Spell check)",
+            subtitle = "Đánh dấu các từ sai chánh tả khi nhập",
             checked = prefs.spellCheck
         ) { prefs.spellCheck = it }
     }
@@ -1152,7 +1152,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         addActionItem(
-            title = "Trình kiểm tra chính tả hệ thống (Spell Checker)",
+            title = "Trình kiểm tra chánh tả hệ thống (Spell Checker)",
             subtitle = "Mở cài đặt Android để chuyển Spell Checker sang vnchFlex (tránh hệ thống tự đổi hóa → hoá)"
         ) {
             val intent = android.content.Intent("android.settings.SPELL_CHECKER_SETTINGS")
