@@ -923,6 +923,7 @@ class VietKeyboardService : InputMethodService() {
                 vnEngine.reset()
                 ic.beginBatchEdit()
                 ic.commitText("$finalWord$c", 1)
+                ic.finishComposingText()
                 ic.endBatchEdit()
             } else {
                 vnEngine.commit(ic)

@@ -70,7 +70,7 @@
             android:layout_height="42dp"
             android:background="@drawable/key_bg"
             android:hint="Thử gõ: dziaf -> dzìa, dzachs -> dzách, thuongwr -> thưởng, hn + Space..."
-            android:inputType="text"
+            android:inputType="text|textNoSuggestions"
             android:paddingHorizontal="12dp"
             android:textSize="14sp" />
     </LinearLayout>
