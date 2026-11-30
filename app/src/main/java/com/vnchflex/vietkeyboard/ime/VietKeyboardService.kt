@@ -937,56 +937,10 @@ class VietKeyboardService : InputMethodService() {
 
         lastAutoCorrection = null
         justExpandedMacroWithSpace = false
-        if (isNoDeleteCompatibilityTarget() && c.isLetter()) {
-            val prevComposing = vnEngine.composingText
-            vnEngine.onChar(c, null)
-            val newComposing = vnEngine.composingText
-            val isPureToneOrModifier = prevComposing.isNotEmpty() &&
-                newComposing.length == prevComposing.length &&
-                com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(newComposing)
-                    .equals(com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(prevComposing), ignoreCase = true)
-
-            if (!isPureToneOrModifier) {
-                val rawOut = newComposing.lastOrNull()?.toString() ?: c.toString()
-                val outChar = if (vnEngine.stripAccentsOnCommit || isBankingApp(currentTargetPackage)) {
-                    com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(rawOut)
-                } else {
-                    rawOut
-                }
-                ic.commitText(outChar, 1)
-            }
-            trackCommittedChar(c)
-            updateAutoCapitalization()
-            scheduleSuggestionsUpdate(vnEngine.composingText)
-            return
-        }
-        if (vnEngine.isComposing) {
-            if (vnEngine.useComposingSpan) {
-                verifyComposingIntegrity(ic)
-            } else {
-                verifyNonComposingIntegrity(ic)
-            }
-        }
         val handled = vnEngine.onChar(c, ic)
         if (!handled) {
             vnEngine.commit(ic)
             ic.commitText(c.toString(), 1)
-        }
-        if (vnEngine.isComposing) {
-            if (vnEngine.useComposingSpan) {
-                expectedComposingSnapshot = vnEngine.composingText
-                expectedNonComposingSnapshot = ""
-            } else {
-                expectedNonComposingSnapshot = if (vnEngine.stripAccentsOnCommit) {
-                    com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(vnEngine.composingText)
-                } else {
-                    vnEngine.composingText
-                }
-                expectedComposingSnapshot = ""
-            }
-        } else {
-            expectedComposingSnapshot = ""
-            expectedNonComposingSnapshot = ""
         }
         if (c.isLetterOrDigit()) {
             currentTokenBuffer.append(c)
@@ -1037,14 +991,6 @@ class VietKeyboardService : InputMethodService() {
         val now = System.currentTimeMillis()
         justExpandedMacroWithSpace = false
         justInsertedAutoSpaceAfterPunct = false
-
-        if (isNoDeleteCompatibilityTarget()) {
-            vnEngine.reset()
-            currentTokenBuffer.clear()
-            sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
-            scheduleSuggestionsUpdate("")
-            return
-        }
 
         // Delete active text selection (e.g. Select All + Backspace)
         if (!ic.getSelectedText(0).isNullOrEmpty()) {
@@ -1887,22 +1833,6 @@ class VietKeyboardService : InputMethodService() {
         justExpandedMacroWithSpace = false
         val ic = currentInputConnection ?: return
         markOwnIcEdit()
-        if (isNoDeleteCompatibilityTarget()) {
-            val finalWord = if (vnEngine.stripAccentsOnCommit || isBankingApp(currentTargetPackage)) {
-                com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(word)
-            } else {
-                word
-            }
-            val typedLen = com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(vnEngine.composingText).length
-            vnEngine.reset()
-            currentTokenBuffer.clear()
-            ic.beginBatchEdit()
-            if (typedLen > 0) ic.deleteSurroundingText(typedLen, 0)
-            ic.commitText("$finalWord ", 1)
-            ic.endBatchEdit()
-            scheduleSuggestionsUpdate("")
-            return
-        }
         val textToCommit = if (vnEngine.stripAccentsOnCommit) {
             com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(word)
         } else {
