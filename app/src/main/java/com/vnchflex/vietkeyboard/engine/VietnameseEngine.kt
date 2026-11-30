@@ -134,7 +134,7 @@ class VietnameseEngine {
             return
         }
         val finalStr = if (useComposingSpan && renderedOutput.isNotEmpty()) {
-            editorTextFor(normalizeForCommit(renderedOutput))
+            editorTextFor(renderedOutput)
         } else {
             // Chế độ không dùng composing span: chữ đã được ghi trực tiếp vào editor.
             ""
@@ -147,26 +147,10 @@ class VietnameseEngine {
                 ic.endBatchEdit()
             }
         }
+        lastRawSnapshot = null
+        lastRenderedSnapshot = null
         rawChars.clear()
         renderedOutput = ""
-    }
-
-    /** Ép chánh tả theo lựa chọn của người dùng trước khi chốt từ (kiểu cũ: òa/òe/úy). */
-    private fun normalizeForCommit(text: String): String {
-        if (modernOrthography || text.length < 2) return text
-        var res = text
-            .replace("oà", "òa").replace("oá", "óa").replace("oả", "ỏa").replace("oã", "õa").replace("oạ", "ọa")
-            .replace("Oà", "Òa").replace("Oá", "Óa").replace("Oả", "Ỏa").replace("Oã", "Õa").replace("Oạ", "Ọa")
-            .replace("oè", "òe").replace("oé", "óe").replace("oẻ", "ỏe").replace("oẽ", "õe").replace("oẹ", "ọe")
-            .replace("Oè", "Òe").replace("Oé", "Óe").replace("Oẻ", "Ỏe").replace("Oẽ", "Õe").replace("Oẹ", "Ọe")
-            .replace("ưà", "ừa").replace("ưá", "ứa").replace("ưả", "ửa").replace("ưã", "ữa").replace("ưạ", "ựa")
-            .replace("Ưà", "Ừa").replace("Ưá", "Ứa").replace("Ưả", "Ửa").replace("Ưã", "Ữa").replace("Ưạ", "Ựa")
-        if (!res.startsWith("qu", ignoreCase = true)) {
-            res = res
-                .replace("uỳ", "ùy").replace("uý", "úy").replace("uỷ", "ủy").replace("uỹ", "ũy").replace("uỵ", "ụy")
-                .replace("Uỳ", "Ùy").replace("Uý", "Úy").replace("Uỷ", "Ủy").replace("Uỹ", "Ũy").replace("Uỵ", "Ụy")
-        }
-        return res
     }
 
     fun reset(ic: InputConnection? = null) {

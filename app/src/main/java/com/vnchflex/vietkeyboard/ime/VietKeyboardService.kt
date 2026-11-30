@@ -462,7 +462,7 @@ class VietKeyboardService : InputMethodService() {
             dismissAltPopup()
             currentInputConnection?.let { ic ->
                 if (vnEngine.isComposing) {
-                    vnEngine.onBackspace(ic)
+                    vnEngine.undoLastChar(ic)
                 } else if (!isVietnameseMode && enComposing.isNotEmpty()) {
                     enComposing.deleteCharAt(enComposing.length - 1)
                     ic.deleteSurroundingText(1, 0)
