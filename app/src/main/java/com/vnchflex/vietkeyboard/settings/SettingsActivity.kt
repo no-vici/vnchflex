@@ -1151,6 +1151,16 @@ class SettingsActivity : AppCompatActivity() {
             Toast.makeText(this, "Đã xóa toàn bộ từ đã học", Toast.LENGTH_SHORT).show()
         }
 
+        addActionItem(
+            title = "Trình kiểm tra chính tả hệ thống (Spell Checker)",
+            subtitle = "Mở cài đặt Android để chuyển Spell Checker sang vnchFlex (tránh hệ thống tự đổi hóa → hoá)"
+        ) {
+            val intent = android.content.Intent("android.settings.SPELL_CHECKER_SETTINGS")
+            runCatching { startActivity(intent) }.onFailure {
+                startActivity(android.content.Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS))
+            }
+        }
+
         addSectionHeader("Mô hình AI sửa dấu Tiếng Việt (.onnx)")
         val customModelFile = java.io.File(filesDir, "models/vi_corrector.onnx")
         val modelStatus = if (customModelFile.exists()) {
