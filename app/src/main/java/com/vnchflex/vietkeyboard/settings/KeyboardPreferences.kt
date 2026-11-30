@@ -228,6 +228,11 @@ class KeyboardPreferences(context: Context) {
         else -> 1.00f
     }
 
+    /** Chế độ tương thích không xóa lùi cho các app kén deleteSurroundingText */
+    var bankingNoDeleteMode: Boolean
+        get() = prefs.getBoolean("pref_banking_no_delete_mode", true)
+        set(v) = prefs.edit().putBoolean("pref_banking_no_delete_mode", v).apply()
+
     var nonComposingPackages: Set<String>
         get() = prefs.getStringSet("pref_non_composing_packages", DEFAULT_NON_COMPOSING_PACKAGES)
             ?.toSet() ?: DEFAULT_NON_COMPOSING_PACKAGES

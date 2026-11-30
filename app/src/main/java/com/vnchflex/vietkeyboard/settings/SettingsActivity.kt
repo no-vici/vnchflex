@@ -258,6 +258,14 @@ class SettingsActivity : AppCompatActivity() {
         }
         container.addView(infoTv)
 
+        addSwitchItem(
+            title = "Chế độ tương thích (Không xóa lùi)",
+            subtitle = "Không gửi lệnh xóa lùi khi gõ từng phím trong danh sách ứng dụng bên dưới, vẫn hiện gợi ý có dấu",
+            checked = prefs.bankingNoDeleteMode
+        ) { checked ->
+            prefs.bankingNoDeleteMode = checked
+        }
+
         addActionItem(
             title = "+ Chọn từ ứng dụng đã cài trên máy",
             subtitle = "Quét danh sách app trên điện thoại để thêm nhanh"

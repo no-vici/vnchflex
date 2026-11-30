@@ -59,15 +59,15 @@ class VietnameseEngine {
     val composingText: String get() = renderedOutput
     val isComposing: Boolean get() = rawChars.isNotEmpty()
 
-    fun onChar(input: Char, ic: InputConnection): Boolean {
+    fun onChar(input: Char, ic: InputConnection?): Boolean {
         if (input.isLetter()) {
             val prevText = renderedOutput
             rawChars.add(input)
             renderedOutput = transformTelex(rawChars)
-            replaceComposingDirect(ic, prevText, renderedOutput)
+            if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
             return true
         }
-        commit(ic)
+        if (ic != null) commit(ic) else reset()
         return false
     }
 

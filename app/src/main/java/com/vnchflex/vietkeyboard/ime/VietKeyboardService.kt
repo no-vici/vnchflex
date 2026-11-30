@@ -924,6 +924,29 @@ class VietKeyboardService : InputMethodService() {
 
         lastAutoCorrection = null
         justExpandedMacroWithSpace = false
+        if (isNoDeleteCompatibilityTarget() && c.isLetter()) {
+            val prevComposing = vnEngine.composingText
+            vnEngine.onChar(c, null)
+            val newComposing = vnEngine.composingText
+            val isPureToneOrModifier = prevComposing.isNotEmpty() &&
+                newComposing.length == prevComposing.length &&
+                com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(newComposing)
+                    .equals(com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(prevComposing), ignoreCase = true)
+
+            if (!isPureToneOrModifier) {
+                val rawOut = newComposing.lastOrNull()?.toString() ?: c.toString()
+                val outChar = if (vnEngine.stripAccentsOnCommit || isBankingApp(currentTargetPackage)) {
+                    com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(rawOut)
+                } else {
+                    rawOut
+                }
+                ic.commitText(outChar, 1)
+            }
+            trackCommittedChar(c)
+            updateAutoCapitalization()
+            scheduleSuggestionsUpdate(vnEngine.composingText)
+            return
+        }
         if (vnEngine.isComposing) {
             if (vnEngine.useComposingSpan) {
                 verifyComposingIntegrity(ic)
@@ -1001,6 +1024,14 @@ class VietKeyboardService : InputMethodService() {
         val now = System.currentTimeMillis()
         justExpandedMacroWithSpace = false
         justInsertedAutoSpaceAfterPunct = false
+
+        if (isNoDeleteCompatibilityTarget()) {
+            vnEngine.reset()
+            currentTokenBuffer.clear()
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+            scheduleSuggestionsUpdate("")
+            return
+        }
 
         // Delete active text selection (e.g. Select All + Backspace)
         if (!ic.getSelectedText(0).isNullOrEmpty()) {
@@ -1843,6 +1874,22 @@ class VietKeyboardService : InputMethodService() {
         justExpandedMacroWithSpace = false
         val ic = currentInputConnection ?: return
         markOwnIcEdit()
+        if (isNoDeleteCompatibilityTarget()) {
+            val finalWord = if (vnEngine.stripAccentsOnCommit || isBankingApp(currentTargetPackage)) {
+                com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(word)
+            } else {
+                word
+            }
+            val typedLen = com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(vnEngine.composingText).length
+            vnEngine.reset()
+            currentTokenBuffer.clear()
+            ic.beginBatchEdit()
+            if (typedLen > 0) ic.deleteSurroundingText(typedLen, 0)
+            ic.commitText("$finalWord ", 1)
+            ic.endBatchEdit()
+            scheduleSuggestionsUpdate("")
+            return
+        }
         val textToCommit = if (vnEngine.stripAccentsOnCommit) {
             com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(word)
         } else {
@@ -1882,6 +1929,33 @@ class VietKeyboardService : InputMethodService() {
     private var composingBrokenStrikes: Int = 0
     private var expectedNonComposingSnapshot: String = ""
     private var stripAccentStrikes: Int = 0
+
+    private fun isBankingApp(pkg: String): Boolean {
+        if (pkg.isEmpty()) return false
+        val lower = pkg.lowercase()
+        return lower == "mobile.acb.com.vn" ||
+            lower == "com.vcb" ||
+            lower == "vn.com.techcombank.bb.app" ||
+            lower == "com.mbmobile" ||
+            lower == "com.vnpay.bidv" ||
+            lower == "com.tpb.mb.gprsandroid" ||
+            lower == "com.vietinbank.ipay" ||
+            lower == "vn.com.sacombank.ewallet" ||
+            lower == "com.vib.myvib2" ||
+            lower == "com.vnpay.vpbankonline" ||
+            lower.contains("bank") ||
+            lower.contains("ipay")
+    }
+
+    private fun isNoDeleteCompatibilityTarget(): Boolean {
+        if (!prefs.bankingNoDeleteMode) return false
+        val pkg = currentTargetPackage
+        if (pkg.isEmpty() || isTelegramPackage(pkg)) return false
+        val lower = pkg.lowercase()
+        return prefs.nonComposingPackages.any { it.equals(pkg, ignoreCase = true) } ||
+            lower.contains("bank") ||
+            lower.contains("ipay")
+    }
 
     private fun verifyNonComposingIntegrity(ic: android.view.inputmethod.InputConnection) {
         if (vnEngine.useComposingSpan || vnEngine.stripAccentsOnCommit || expectedNonComposingSnapshot.isEmpty()) return
