@@ -36,25 +36,6 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới
-
-### Added & Improved (Tính năng mới & Cải thiện)
-- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
-  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText`) trên Telegram, các ứng dụng ngân hàng Việt Nam & quốc tế (`ACB`, `VCB`, `Techcombank`, `MB`, `BIDV`, `Chase`, `PayPal`...) để gõ Tiếng Việt có dấu và hiện gợi ý mượt mà trong ô nội dung chuyển khoản.
-  - **Composing Integrity Watchdog**: Tự động phát hiện ứng dụng phá/xóa composing span ngay khi đang gõ và lưu package vào `nonComposingPackages`.
-  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ app đã cài hoặc nhập tay).
-  - Phân tách 2 mức `InputType`: chỉ chuyển gõ thô ASCII ở ô Password/OTP/Email/URI; với `TYPE_TEXT_FLAG_NO_SUGGESTIONS` vẫn giữ gõ Tiếng Việt và hiện gợi ý từ.
-- **Macro Hot Reload & Bung macro với dấu câu** (`MacroStore`, `VietKeyboardService`):
-  - Tự động nạp lại macro ngay khi vừa thêm/sửa/xóa trong Cài đặt mà không cần khởi động lại bàn phím.
-  - Hỗ trợ bung macro khi dấu câu (`?`, `!`, `.`, `,`...) được nhập từ bảng ký hiệu hoặc nhấn giữ phím phụ (vd: `ko?` → `không?`).
-- **Logo & Adaptive Icon `vnchFlex`** (`ic_launcher_foreground.png`, `ic_lang_vnchflex_logo.png`, `ic_lang_vnchflex_en.xml`):
-  - Thêm bộ Adaptive Icon mới (`VF` bo tròn đội nón lá trên mặt phím vàng 3 sọc đỏ) và tùy chọn icon phím chuyển ngôn ngữ Tiếng Việt / Tiếng Anh (`EN`) đồng bộ.
-
-### Fixed (Sửa lỗi)
-- **Vuốt phím Space di chuyển con trỏ** (`KeyboardCanvasView`): Tích lũy độ lệch theo `spaceSwipeAnchorX` thay vì dùng `tracker.lastX` bị reset mỗi frame, giúp vuốt trái/phải mượt ở mọi tốc độ.
-- **Thứ tự biến thể khi nhấn giữ nguyên âm** (`KeyboardCanvasView`): Đưa subsymbol lên đầu danh sách biến thể khi nhấn giữ phím.
-
----
 
 ## [Unreleased / Latest] — ONNX Offline AI, Gesture Delete, Spatial Auto-Correct & ACTION_DOWN
 
@@ -74,25 +55,6 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới
-
-### Added & Improved (Tính năng mới & Cải thiện)
-- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
-  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText`) trên Telegram, các ứng dụng ngân hàng Việt Nam & quốc tế (`ACB`, `VCB`, `Techcombank`, `MB`, `BIDV`, `Chase`, `PayPal`...) để gõ Tiếng Việt có dấu và hiện gợi ý mượt mà trong ô nội dung chuyển khoản.
-  - **Composing Integrity Watchdog**: Tự động phát hiện ứng dụng phá/xóa composing span ngay khi đang gõ và lưu package vào `nonComposingPackages`.
-  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ app đã cài hoặc nhập tay).
-  - Phân tách 2 mức `InputType`: chỉ chuyển gõ thô ASCII ở ô Password/OTP/Email/URI; với `TYPE_TEXT_FLAG_NO_SUGGESTIONS` vẫn giữ gõ Tiếng Việt và hiện gợi ý từ.
-- **Macro Hot Reload & Bung macro với dấu câu** (`MacroStore`, `VietKeyboardService`):
-  - Tự động nạp lại macro ngay khi vừa thêm/sửa/xóa trong Cài đặt mà không cần khởi động lại bàn phím.
-  - Hỗ trợ bung macro khi dấu câu (`?`, `!`, `.`, `,`...) được nhập từ bảng ký hiệu hoặc nhấn giữ phím phụ (vd: `ko?` → `không?`).
-- **Logo & Adaptive Icon `vnchFlex`** (`ic_launcher_foreground.png`, `ic_lang_vnchflex_logo.png`, `ic_lang_vnchflex_en.xml`):
-  - Thêm bộ Adaptive Icon mới (`VF` bo tròn đội nón lá trên mặt phím vàng 3 sọc đỏ) và tùy chọn icon phím chuyển ngôn ngữ Tiếng Việt / Tiếng Anh (`EN`) đồng bộ.
-
-### Fixed (Sửa lỗi)
-- **Vuốt phím Space di chuyển con trỏ** (`KeyboardCanvasView`): Tích lũy độ lệch theo `spaceSwipeAnchorX` thay vì dùng `tracker.lastX` bị reset mỗi frame, giúp vuốt trái/phải mượt ở mọi tốc độ.
-- **Thứ tự biến thể khi nhấn giữ nguyên âm** (`KeyboardCanvasView`): Đưa subsymbol lên đầu danh sách biến thể khi nhấn giữ phím.
-
----
 
 ## [Unreleased / Latest] — Bố cục Gboard gọn gàng, Space rộng & Voice Typing
 
@@ -108,25 +70,6 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới
-
-### Added & Improved (Tính năng mới & Cải thiện)
-- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
-  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText`) trên Telegram, các ứng dụng ngân hàng Việt Nam & quốc tế (`ACB`, `VCB`, `Techcombank`, `MB`, `BIDV`, `Chase`, `PayPal`...) để gõ Tiếng Việt có dấu và hiện gợi ý mượt mà trong ô nội dung chuyển khoản.
-  - **Composing Integrity Watchdog**: Tự động phát hiện ứng dụng phá/xóa composing span ngay khi đang gõ và lưu package vào `nonComposingPackages`.
-  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ app đã cài hoặc nhập tay).
-  - Phân tách 2 mức `InputType`: chỉ chuyển gõ thô ASCII ở ô Password/OTP/Email/URI; với `TYPE_TEXT_FLAG_NO_SUGGESTIONS` vẫn giữ gõ Tiếng Việt và hiện gợi ý từ.
-- **Macro Hot Reload & Bung macro với dấu câu** (`MacroStore`, `VietKeyboardService`):
-  - Tự động nạp lại macro ngay khi vừa thêm/sửa/xóa trong Cài đặt mà không cần khởi động lại bàn phím.
-  - Hỗ trợ bung macro khi dấu câu (`?`, `!`, `.`, `,`...) được nhập từ bảng ký hiệu hoặc nhấn giữ phím phụ (vd: `ko?` → `không?`).
-- **Logo & Adaptive Icon `vnchFlex`** (`ic_launcher_foreground.png`, `ic_lang_vnchflex_logo.png`, `ic_lang_vnchflex_en.xml`):
-  - Thêm bộ Adaptive Icon mới (`VF` bo tròn đội nón lá trên mặt phím vàng 3 sọc đỏ) và tùy chọn icon phím chuyển ngôn ngữ Tiếng Việt / Tiếng Anh (`EN`) đồng bộ.
-
-### Fixed (Sửa lỗi)
-- **Vuốt phím Space di chuyển con trỏ** (`KeyboardCanvasView`): Tích lũy độ lệch theo `spaceSwipeAnchorX` thay vì dùng `tracker.lastX` bị reset mỗi frame, giúp vuốt trái/phải mượt ở mọi tốc độ.
-- **Thứ tự biến thể khi nhấn giữ nguyên âm** (`KeyboardCanvasView`): Đưa subsymbol lên đầu danh sách biến thể khi nhấn giữ phím.
-
----
 
 ## [Unreleased / Latest] — Tối ưu phím Space, SuggestionEngine & Icon English
 
@@ -142,25 +85,6 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới
-
-### Added & Improved (Tính năng mới & Cải thiện)
-- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
-  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText`) trên Telegram, các ứng dụng ngân hàng Việt Nam & quốc tế (`ACB`, `VCB`, `Techcombank`, `MB`, `BIDV`, `Chase`, `PayPal`...) để gõ Tiếng Việt có dấu và hiện gợi ý mượt mà trong ô nội dung chuyển khoản.
-  - **Composing Integrity Watchdog**: Tự động phát hiện ứng dụng phá/xóa composing span ngay khi đang gõ và lưu package vào `nonComposingPackages`.
-  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ app đã cài hoặc nhập tay).
-  - Phân tách 2 mức `InputType`: chỉ chuyển gõ thô ASCII ở ô Password/OTP/Email/URI; với `TYPE_TEXT_FLAG_NO_SUGGESTIONS` vẫn giữ gõ Tiếng Việt và hiện gợi ý từ.
-- **Macro Hot Reload & Bung macro với dấu câu** (`MacroStore`, `VietKeyboardService`):
-  - Tự động nạp lại macro ngay khi vừa thêm/sửa/xóa trong Cài đặt mà không cần khởi động lại bàn phím.
-  - Hỗ trợ bung macro khi dấu câu (`?`, `!`, `.`, `,`...) được nhập từ bảng ký hiệu hoặc nhấn giữ phím phụ (vd: `ko?` → `không?`).
-- **Logo & Adaptive Icon `vnchFlex`** (`ic_launcher_foreground.png`, `ic_lang_vnchflex_logo.png`, `ic_lang_vnchflex_en.xml`):
-  - Thêm bộ Adaptive Icon mới (`VF` bo tròn đội nón lá trên mặt phím vàng 3 sọc đỏ) và tùy chọn icon phím chuyển ngôn ngữ Tiếng Việt / Tiếng Anh (`EN`) đồng bộ.
-
-### Fixed (Sửa lỗi)
-- **Vuốt phím Space di chuyển con trỏ** (`KeyboardCanvasView`): Tích lũy độ lệch theo `spaceSwipeAnchorX` thay vì dùng `tracker.lastX` bị reset mỗi frame, giúp vuốt trái/phải mượt ở mọi tốc độ.
-- **Thứ tự biến thể khi nhấn giữ nguyên âm** (`KeyboardCanvasView`): Đưa subsymbol lên đầu danh sách biến thể khi nhấn giữ phím.
-
----
 
 ## [Unreleased / Latest] — Mượt gõ, Composing ổn định, Glide trail, Backup/Restore
 
@@ -181,25 +105,6 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới
-
-### Added & Improved (Tính năng mới & Cải thiện)
-- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
-  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText`) trên Telegram, các ứng dụng ngân hàng Việt Nam & quốc tế (`ACB`, `VCB`, `Techcombank`, `MB`, `BIDV`, `Chase`, `PayPal`...) để gõ Tiếng Việt có dấu và hiện gợi ý mượt mà trong ô nội dung chuyển khoản.
-  - **Composing Integrity Watchdog**: Tự động phát hiện ứng dụng phá/xóa composing span ngay khi đang gõ và lưu package vào `nonComposingPackages`.
-  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ app đã cài hoặc nhập tay).
-  - Phân tách 2 mức `InputType`: chỉ chuyển gõ thô ASCII ở ô Password/OTP/Email/URI; với `TYPE_TEXT_FLAG_NO_SUGGESTIONS` vẫn giữ gõ Tiếng Việt và hiện gợi ý từ.
-- **Macro Hot Reload & Bung macro với dấu câu** (`MacroStore`, `VietKeyboardService`):
-  - Tự động nạp lại macro ngay khi vừa thêm/sửa/xóa trong Cài đặt mà không cần khởi động lại bàn phím.
-  - Hỗ trợ bung macro khi dấu câu (`?`, `!`, `.`, `,`...) được nhập từ bảng ký hiệu hoặc nhấn giữ phím phụ (vd: `ko?` → `không?`).
-- **Logo & Adaptive Icon `vnchFlex`** (`ic_launcher_foreground.png`, `ic_lang_vnchflex_logo.png`, `ic_lang_vnchflex_en.xml`):
-  - Thêm bộ Adaptive Icon mới (`VF` bo tròn đội nón lá trên mặt phím vàng 3 sọc đỏ) và tùy chọn icon phím chuyển ngôn ngữ Tiếng Việt / Tiếng Anh (`EN`) đồng bộ.
-
-### Fixed (Sửa lỗi)
-- **Vuốt phím Space di chuyển con trỏ** (`KeyboardCanvasView`): Tích lũy độ lệch theo `spaceSwipeAnchorX` thay vì dùng `tracker.lastX` bị reset mỗi frame, giúp vuốt trái/phải mượt ở mọi tốc độ.
-- **Thứ tự biến thể khi nhấn giữ nguyên âm** (`KeyboardCanvasView`): Đưa subsymbol lên đầu danh sách biến thể khi nhấn giữ phím.
-
----
 
 ## [Previous] — Gboard Clipboard & Local VersionCode (`6af3027`)
 
@@ -212,25 +117,6 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới
-
-### Added & Improved (Tính năng mới & Cải thiện)
-- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
-  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText`) trên Telegram, các ứng dụng ngân hàng Việt Nam & quốc tế (`ACB`, `VCB`, `Techcombank`, `MB`, `BIDV`, `Chase`, `PayPal`...) để gõ Tiếng Việt có dấu và hiện gợi ý mượt mà trong ô nội dung chuyển khoản.
-  - **Composing Integrity Watchdog**: Tự động phát hiện ứng dụng phá/xóa composing span ngay khi đang gõ và lưu package vào `nonComposingPackages`.
-  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ app đã cài hoặc nhập tay).
-  - Phân tách 2 mức `InputType`: chỉ chuyển gõ thô ASCII ở ô Password/OTP/Email/URI; với `TYPE_TEXT_FLAG_NO_SUGGESTIONS` vẫn giữ gõ Tiếng Việt và hiện gợi ý từ.
-- **Macro Hot Reload & Bung macro với dấu câu** (`MacroStore`, `VietKeyboardService`):
-  - Tự động nạp lại macro ngay khi vừa thêm/sửa/xóa trong Cài đặt mà không cần khởi động lại bàn phím.
-  - Hỗ trợ bung macro khi dấu câu (`?`, `!`, `.`, `,`...) được nhập từ bảng ký hiệu hoặc nhấn giữ phím phụ (vd: `ko?` → `không?`).
-- **Logo & Adaptive Icon `vnchFlex`** (`ic_launcher_foreground.png`, `ic_lang_vnchflex_logo.png`, `ic_lang_vnchflex_en.xml`):
-  - Thêm bộ Adaptive Icon mới (`VF` bo tròn đội nón lá trên mặt phím vàng 3 sọc đỏ) và tùy chọn icon phím chuyển ngôn ngữ Tiếng Việt / Tiếng Anh (`EN`) đồng bộ.
-
-### Fixed (Sửa lỗi)
-- **Vuốt phím Space di chuyển con trỏ** (`KeyboardCanvasView`): Tích lũy độ lệch theo `spaceSwipeAnchorX` thay vì dùng `tracker.lastX` bị reset mỗi frame, giúp vuốt trái/phải mượt ở mọi tốc độ.
-- **Thứ tự biến thể khi nhấn giữ nguyên âm** (`KeyboardCanvasView`): Đưa subsymbol lên đầu danh sách biến thể khi nhấn giữ phím.
-
----
 
 ## [Previous] — Whitelist & Space Rollover (`09aea53`)
 
@@ -248,25 +134,6 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới
-
-### Added & Improved (Tính năng mới & Cải thiện)
-- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
-  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText`) trên Telegram, các ứng dụng ngân hàng Việt Nam & quốc tế (`ACB`, `VCB`, `Techcombank`, `MB`, `BIDV`, `Chase`, `PayPal`...) để gõ Tiếng Việt có dấu và hiện gợi ý mượt mà trong ô nội dung chuyển khoản.
-  - **Composing Integrity Watchdog**: Tự động phát hiện ứng dụng phá/xóa composing span ngay khi đang gõ và lưu package vào `nonComposingPackages`.
-  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ app đã cài hoặc nhập tay).
-  - Phân tách 2 mức `InputType`: chỉ chuyển gõ thô ASCII ở ô Password/OTP/Email/URI; với `TYPE_TEXT_FLAG_NO_SUGGESTIONS` vẫn giữ gõ Tiếng Việt và hiện gợi ý từ.
-- **Macro Hot Reload & Bung macro với dấu câu** (`MacroStore`, `VietKeyboardService`):
-  - Tự động nạp lại macro ngay khi vừa thêm/sửa/xóa trong Cài đặt mà không cần khởi động lại bàn phím.
-  - Hỗ trợ bung macro khi dấu câu (`?`, `!`, `.`, `,`...) được nhập từ bảng ký hiệu hoặc nhấn giữ phím phụ (vd: `ko?` → `không?`).
-- **Logo & Adaptive Icon `vnchFlex`** (`ic_launcher_foreground.png`, `ic_lang_vnchflex_logo.png`, `ic_lang_vnchflex_en.xml`):
-  - Thêm bộ Adaptive Icon mới (`VF` bo tròn đội nón lá trên mặt phím vàng 3 sọc đỏ) và tùy chọn icon phím chuyển ngôn ngữ Tiếng Việt / Tiếng Anh (`EN`) đồng bộ.
-
-### Fixed (Sửa lỗi)
-- **Vuốt phím Space di chuyển con trỏ** (`KeyboardCanvasView`): Tích lũy độ lệch theo `spaceSwipeAnchorX` thay vì dùng `tracker.lastX` bị reset mỗi frame, giúp vuốt trái/phải mượt ở mọi tốc độ.
-- **Thứ tự biến thể khi nhấn giữ nguyên âm** (`KeyboardCanvasView`): Đưa subsymbol lên đầu danh sách biến thể khi nhấn giữ phím.
-
----
 
 ## Glide Typing & Tối ưu từ vựng
 
@@ -287,25 +154,6 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới
-
-### Added & Improved (Tính năng mới & Cải thiện)
-- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
-  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText`) trên Telegram, các ứng dụng ngân hàng Việt Nam & quốc tế (`ACB`, `VCB`, `Techcombank`, `MB`, `BIDV`, `Chase`, `PayPal`...) để gõ Tiếng Việt có dấu và hiện gợi ý mượt mà trong ô nội dung chuyển khoản.
-  - **Composing Integrity Watchdog**: Tự động phát hiện ứng dụng phá/xóa composing span ngay khi đang gõ và lưu package vào `nonComposingPackages`.
-  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ app đã cài hoặc nhập tay).
-  - Phân tách 2 mức `InputType`: chỉ chuyển gõ thô ASCII ở ô Password/OTP/Email/URI; với `TYPE_TEXT_FLAG_NO_SUGGESTIONS` vẫn giữ gõ Tiếng Việt và hiện gợi ý từ.
-- **Macro Hot Reload & Bung macro với dấu câu** (`MacroStore`, `VietKeyboardService`):
-  - Tự động nạp lại macro ngay khi vừa thêm/sửa/xóa trong Cài đặt mà không cần khởi động lại bàn phím.
-  - Hỗ trợ bung macro khi dấu câu (`?`, `!`, `.`, `,`...) được nhập từ bảng ký hiệu hoặc nhấn giữ phím phụ (vd: `ko?` → `không?`).
-- **Logo & Adaptive Icon `vnchFlex`** (`ic_launcher_foreground.png`, `ic_lang_vnchflex_logo.png`, `ic_lang_vnchflex_en.xml`):
-  - Thêm bộ Adaptive Icon mới (`VF` bo tròn đội nón lá trên mặt phím vàng 3 sọc đỏ) và tùy chọn icon phím chuyển ngôn ngữ Tiếng Việt / Tiếng Anh (`EN`) đồng bộ.
-
-### Fixed (Sửa lỗi)
-- **Vuốt phím Space di chuyển con trỏ** (`KeyboardCanvasView`): Tích lũy độ lệch theo `spaceSwipeAnchorX` thay vì dùng `tracker.lastX` bị reset mỗi frame, giúp vuốt trái/phải mượt ở mọi tốc độ.
-- **Thứ tự biến thể khi nhấn giữ nguyên âm** (`KeyboardCanvasView`): Đưa subsymbol lên đầu danh sách biến thể khi nhấn giữ phím.
-
----
 
 ## Tối ưu hiệu năng & Độ trễ (Low-Latency)
 
@@ -318,25 +166,6 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới
-
-### Added & Improved (Tính năng mới & Cải thiện)
-- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
-  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText`) trên Telegram, các ứng dụng ngân hàng Việt Nam & quốc tế (`ACB`, `VCB`, `Techcombank`, `MB`, `BIDV`, `Chase`, `PayPal`...) để gõ Tiếng Việt có dấu và hiện gợi ý mượt mà trong ô nội dung chuyển khoản.
-  - **Composing Integrity Watchdog**: Tự động phát hiện ứng dụng phá/xóa composing span ngay khi đang gõ và lưu package vào `nonComposingPackages`.
-  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ app đã cài hoặc nhập tay).
-  - Phân tách 2 mức `InputType`: chỉ chuyển gõ thô ASCII ở ô Password/OTP/Email/URI; với `TYPE_TEXT_FLAG_NO_SUGGESTIONS` vẫn giữ gõ Tiếng Việt và hiện gợi ý từ.
-- **Macro Hot Reload & Bung macro với dấu câu** (`MacroStore`, `VietKeyboardService`):
-  - Tự động nạp lại macro ngay khi vừa thêm/sửa/xóa trong Cài đặt mà không cần khởi động lại bàn phím.
-  - Hỗ trợ bung macro khi dấu câu (`?`, `!`, `.`, `,`...) được nhập từ bảng ký hiệu hoặc nhấn giữ phím phụ (vd: `ko?` → `không?`).
-- **Logo & Adaptive Icon `vnchFlex`** (`ic_launcher_foreground.png`, `ic_lang_vnchflex_logo.png`, `ic_lang_vnchflex_en.xml`):
-  - Thêm bộ Adaptive Icon mới (`VF` bo tròn đội nón lá trên mặt phím vàng 3 sọc đỏ) và tùy chọn icon phím chuyển ngôn ngữ Tiếng Việt / Tiếng Anh (`EN`) đồng bộ.
-
-### Fixed (Sửa lỗi)
-- **Vuốt phím Space di chuyển con trỏ** (`KeyboardCanvasView`): Tích lũy độ lệch theo `spaceSwipeAnchorX` thay vì dùng `tracker.lastX` bị reset mỗi frame, giúp vuốt trái/phải mượt ở mọi tốc độ.
-- **Thứ tự biến thể khi nhấn giữ nguyên âm** (`KeyboardCanvasView`): Đưa subsymbol lên đầu danh sách biến thể khi nhấn giữ phím.
-
----
 
 ## Nâng cấp UX, Macro & Cử chỉ
 
@@ -353,25 +182,6 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới
-
-### Added & Improved (Tính năng mới & Cải thiện)
-- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
-  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText`) trên Telegram, các ứng dụng ngân hàng Việt Nam & quốc tế (`ACB`, `VCB`, `Techcombank`, `MB`, `BIDV`, `Chase`, `PayPal`...) để gõ Tiếng Việt có dấu và hiện gợi ý mượt mà trong ô nội dung chuyển khoản.
-  - **Composing Integrity Watchdog**: Tự động phát hiện ứng dụng phá/xóa composing span ngay khi đang gõ và lưu package vào `nonComposingPackages`.
-  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ app đã cài hoặc nhập tay).
-  - Phân tách 2 mức `InputType`: chỉ chuyển gõ thô ASCII ở ô Password/OTP/Email/URI; với `TYPE_TEXT_FLAG_NO_SUGGESTIONS` vẫn giữ gõ Tiếng Việt và hiện gợi ý từ.
-- **Macro Hot Reload & Bung macro với dấu câu** (`MacroStore`, `VietKeyboardService`):
-  - Tự động nạp lại macro ngay khi vừa thêm/sửa/xóa trong Cài đặt mà không cần khởi động lại bàn phím.
-  - Hỗ trợ bung macro khi dấu câu (`?`, `!`, `.`, `,`...) được nhập từ bảng ký hiệu hoặc nhấn giữ phím phụ (vd: `ko?` → `không?`).
-- **Logo & Adaptive Icon `vnchFlex`** (`ic_launcher_foreground.png`, `ic_lang_vnchflex_logo.png`, `ic_lang_vnchflex_en.xml`):
-  - Thêm bộ Adaptive Icon mới (`VF` bo tròn đội nón lá trên mặt phím vàng 3 sọc đỏ) và tùy chọn icon phím chuyển ngôn ngữ Tiếng Việt / Tiếng Anh (`EN`) đồng bộ.
-
-### Fixed (Sửa lỗi)
-- **Vuốt phím Space di chuyển con trỏ** (`KeyboardCanvasView`): Tích lũy độ lệch theo `spaceSwipeAnchorX` thay vì dùng `tracker.lastX` bị reset mỗi frame, giúp vuốt trái/phải mượt ở mọi tốc độ.
-- **Thứ tự biến thể khi nhấn giữ nguyên âm** (`KeyboardCanvasView`): Đưa subsymbol lên đầu danh sách biến thể khi nhấn giữ phím.
-
----
 
 ## Giao diện chuẩn Gboard & Engine Tiếng Việt
 
