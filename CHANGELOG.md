@@ -4,14 +4,18 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [1.3.0] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới (`dc5254c`)
+## [1.3.0] — Non-Composing Apps, Chuẩn hóa đặt dấu chánh tả, Macro Hot Reload & Logo mới (`d48e125`)
 
 ### Added & Improved (Tính năng mới & Cải thiện)
-- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
-  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText`) trên Telegram, các ứng dụng ngân hàng Việt Nam & quốc tế (`ACB`, `VCB`, `Techcombank`, `MB`, `BIDV`, `Chase`, `PayPal`...) để gõ Tiếng Việt có dấu và hiện gợi ý mượt mà trong ô nội dung chuyển khoản.
-  - **Composing Integrity Watchdog**: Tự động phát hiện ứng dụng phá/xóa composing span ngay khi đang gõ và lưu package vào `nonComposingPackages`.
-  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ app đã cài hoặc nhập tay).
+- **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`)** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
+  - Tự động tắt `useComposingSpan` (chuyển sang cập nhật trực tiếp bằng `deleteSurroundingText` + `commitText` theo thuật toán Common Prefix Diffing) trên Telegram và các ứng dụng tài chính/ngân hàng Việt Nam & quốc tế nằm trong `nonComposingPackages`.
+  - Hỗ trợ chế độ tương thích không xóa lùi (`stripAccentsOnCommit`): giữ gợi ý Tiếng Việt có dấu trên thanh gợi ý nhưng xuất phẳng chữ không dấu xuống các ô nhập liệu ép chữ in hoa/không dấu, đồng thời tắt `rehydrateWord` khi bấm `Backspace` để tránh lặp chữ (`CHUCHU`) hoặc nhảy con trỏ.
+  - Thêm màn hình quản lý **Ứng dụng gõ trực tiếp (Non-Composing Apps)** trong *Cài đặt → Ngôn ngữ & Bỏ dấu tự do* (chọn từ ứng dụng đã cài trên máy hoặc nhập tên gói thủ công, khớp tên gói không phân biệt HOA/thường).
   - Phân tách 2 mức `InputType`: chỉ chuyển gõ thô ASCII ở ô Password/OTP/Email/URI; với `TYPE_TEXT_FLAG_NO_SUGGESTIONS` vẫn giữ gõ Tiếng Việt và hiện gợi ý từ.
+- **Đồng bộ chuẩn đặt dấu chánh tả cũ/mới (`òa/oà`, `óa/oá`, `ỏe/oẻ`, `ủy/uỷ`) trên toàn hệ thống** (`VietnameseEngine`, `SuggestionEngine`, `OnnxVietnameseCorrector`, `VnchSpellCheckerService`, `SettingsActivity`):
+  - Khóa nguyên âm đôi mở `ia`, `ua`, `ưa` (`isOpenOnlyDiphthong`) để luôn giữ dấu thanh ở nguyên âm đầu (`mùa`, `múa`, `cửa`, `nữa`, `nghĩa`).
+  - Đồng bộ tùy chọn `modernOrthography` (mặc định `false` — chánh tả truyền thống `hòa`, `hóa`, `khỏe`, `thủy`) xuyên suốt bộ gõ, từ điển gợi ý (`SuggestionEngine.isKnownWord` chấp nhận cả hai chuẩn dấu mà không tự ép đổi ngược), bộ khôi phục dấu AI (`OnnxVietnameseCorrector`) và dịch vụ kiểm tra chánh tả (`VnchSpellCheckerService`).
+  - Thêm lối tắt mở thẳng màn hình cài đặt **Trình kiểm tra chánh tả hệ thống** (`ACTION_SPELL_CHECKER_SETTINGS`) trong *Cài đặt → Nâng cao*.
 - **Macro Hot Reload & Bung macro với dấu câu** (`MacroStore`, `VietKeyboardService`):
   - Tự động nạp lại macro ngay khi vừa thêm/sửa/xóa trong Cài đặt mà không cần khởi động lại bàn phím.
   - Hỗ trợ bung macro khi dấu câu (`?`, `!`, `.`, `,`...) được nhập từ bảng ký hiệu hoặc nhấn giữ phím phụ (vd: `ko?` → `không?`).
@@ -19,6 +23,9 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
   - Thêm bộ Adaptive Icon mới (`VF` bo tròn đội nón lá trên mặt phím vàng 3 sọc đỏ) và tùy chọn icon phím chuyển ngôn ngữ Tiếng Việt / Tiếng Anh (`EN`) đồng bộ.
 
 ### Fixed (Sửa lỗi)
+- **Giữ nguyên vị trí dấu thanh khi nhấn giữ `m` (`?`) / `n` (`!`) hoặc bấm `Backspace`** (`VietnameseEngine`, `VietKeyboardService`):
+  - Khôi phục chính xác trạng thái dấu thanh bằng `undoLastChar(ic)` khi hủy kí tự chữ cái đã phát ở `ACTION_DOWN` để chuyển sang kí hiệu phụ `?`/`!` hoặc bắt đầu vuốt Glide Typing (`hóa!` không còn bị nhảy dấu thành `hoá!`).
+  - Chạy lại `transformTelex(rawChars)` trong `onBackspace(ic)` để tính lại vị trí dấu thanh khi xóa phụ âm cuối, và gộp `commit(ic, suffix)` trong một lần `commitText` nguyên tử khi gõ dấu câu.
 - **Vuốt phím Space di chuyển con trỏ** (`KeyboardCanvasView`): Tích lũy độ lệch theo `spaceSwipeAnchorX` thay vì dùng `tracker.lastX` bị reset mỗi frame, giúp vuốt trái/phải mượt ở mọi tốc độ.
 - **Thứ tự biến thể khi nhấn giữ nguyên âm** (`KeyboardCanvasView`): Đưa subsymbol lên đầu danh sách biến thể khi nhấn giữ phím.
 
