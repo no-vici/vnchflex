@@ -1140,18 +1140,32 @@ class SuggestionEngine(context: Context? = null) {
         }
     }
 
+    private fun toggleOrthographyVariant(word: String): String {
+        val toOld = word
+            .replace("oà", "òa").replace("oá", "óa").replace("oả", "ỏa").replace("oã", "õa").replace("oạ", "ọa")
+            .replace("oè", "òe").replace("oé", "óe").replace("oẻ", "ỏe").replace("oẽ", "õe").replace("oẹ", "ọe")
+            .replace("uỳ", "ùy").replace("uý", "úy").replace("uỷ", "ủy").replace("uỹ", "ũy").replace("uỵ", "ụy")
+        if (toOld != word) return toOld
+        return word
+            .replace("òa", "oà").replace("óa", "oá").replace("ỏa", "oả").replace("õa", "oã").replace("ọa", "oạ")
+            .replace("òe", "oè").replace("óe", "oé").replace("ỏe", "oẻ").replace("õe", "oẽ").replace("ọe", "oẹ")
+            .replace("ùy", "uỳ").replace("úy", "uý").replace("ủy", "uỷ").replace("ũy", "uỹ").replace("ụy", "uỵ")
+    }
+
     fun isKnownWord(word: String): Boolean {
         val clean = word.trim().lowercase()
         if (clean.isEmpty()) return false
+        val alt = toggleOrthographyVariant(clean)
         val isUserKnown = {
             readLock.lock()
             try {
-                userUnigramCounts.containsKey(clean)
+                userUnigramCounts.containsKey(clean) || (alt != clean && userUnigramCounts.containsKey(alt))
             } finally {
                 readLock.unlock()
             }
         }
         return coreUnigramWeights.containsKey(clean) ||
+            (alt != clean && coreUnigramWeights.containsKey(alt)) ||
             englishUnigramWeights.containsKey(clean) ||
             englishContractions.containsValue(word) ||
             isUserKnown()

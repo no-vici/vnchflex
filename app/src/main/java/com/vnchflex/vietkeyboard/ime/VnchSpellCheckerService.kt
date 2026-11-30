@@ -17,8 +17,10 @@ class VnchSpellCheckerService : SpellCheckerService() {
 
     override fun onCreate() {
         super.onCreate()
-        suggestionEngine = SuggestionEngine(this)
         prefs = com.vnchflex.vietkeyboard.settings.KeyboardPreferences(this)
+        suggestionEngine = SuggestionEngine(this).apply {
+            modernOrthography = prefs.modernOrthography
+        }
     }
 
     override fun createSession(): Session = VnchSession(suggestionEngine, prefs)
