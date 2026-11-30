@@ -270,7 +270,7 @@ class VietKeyboardService : InputMethodService() {
         composingBrokenStrikes = 0
         expectedNonComposingSnapshot = ""
         stripAccentStrikes = 0
-        vnEngine.stripAccentsOnCommit = false
+        vnEngine.stripAccentsOnCommit = isBankingApp(currentTargetPackage)
         vnEngine.configureForTargetPackage(attribute?.packageName, prefs.nonComposingPackages)
         currentTokenBuffer.clear()
         enComposing.clear()
