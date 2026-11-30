@@ -913,13 +913,19 @@ class VietKeyboardService : InputMethodService() {
                 recordCommittedWord(finishedWord)
             }
             lastAutoCorrection = null
-            vnEngine.commit(ic)
             justExpandedMacroWithSpace = false
-            if (vnEngine.useComposingSpan) {
+            if (vnEngine.useComposingSpan && finishedWord.isNotEmpty()) {
+                val finalWord = if (vnEngine.stripAccentsOnCommit) {
+                    com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(finishedWord)
+                } else {
+                    finishedWord
+                }
+                vnEngine.reset()
                 ic.beginBatchEdit()
-                ic.commitText(c.toString(), 1)
+                ic.commitText("$finalWord$c", 1)
                 ic.endBatchEdit()
             } else {
+                vnEngine.commit(ic)
                 ic.commitText(c.toString(), 1)
             }
             trackCommittedChar(c)

@@ -96,7 +96,18 @@ class VietnameseEngine {
 
     fun commit(ic: InputConnection) {
         if (renderedOutput.isEmpty() && rawChars.isEmpty()) return
-        if (useComposingSpan) ic.finishComposingText()
+        if (useComposingSpan && renderedOutput.isNotEmpty()) {
+            val finalStr = editorTextFor(renderedOutput)
+            ic.beginBatchEdit()
+            try {
+                ic.setComposingText(finalStr, 1)
+                ic.finishComposingText()
+            } finally {
+                ic.endBatchEdit()
+            }
+        } else if (useComposingSpan) {
+            ic.finishComposingText()
+        }
         rawChars.clear()
         renderedOutput = ""
     }
