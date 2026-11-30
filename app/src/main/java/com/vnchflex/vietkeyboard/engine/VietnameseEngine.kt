@@ -55,6 +55,8 @@ class VietnameseEngine {
 
     private val rawChars = mutableListOf<Char>()
     private var renderedOutput: String = ""
+    private var lastRawSnapshot: List<Char>? = null
+    private var lastRenderedSnapshot: String? = null
 
     val composingText: String get() = renderedOutput
     val isComposing: Boolean get() = rawChars.isNotEmpty()
@@ -62,35 +64,54 @@ class VietnameseEngine {
     fun onChar(input: Char, ic: InputConnection?): Boolean {
         if (input.isLetter()) {
             val prevText = renderedOutput
+            lastRawSnapshot = rawChars.toList()
+            lastRenderedSnapshot = renderedOutput
             rawChars.add(input)
             renderedOutput = transformTelex(rawChars)
             if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
             return true
         }
+        lastRawSnapshot = null
+        lastRenderedSnapshot = null
         if (ic != null) commit(ic) else reset()
         return false
     }
 
-    fun onBackspace(ic: InputConnection): Boolean {
+    fun undoLastChar(ic: InputConnection?): Boolean {
+        val snapRaw = lastRawSnapshot ?: return onBackspace(ic)
+        val snapRendered = lastRenderedSnapshot ?: return onBackspace(ic)
+        val prevText = renderedOutput
+        rawChars.clear()
+        rawChars.addAll(snapRaw)
+        renderedOutput = snapRendered
+        lastRawSnapshot = null
+        lastRenderedSnapshot = null
+        if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
+        return true
+    }
+
+    fun onBackspace(ic: InputConnection?): Boolean {
         if (rawChars.isEmpty()) return false
+        lastRawSnapshot = null
+        lastRenderedSnapshot = null
         val prevText = renderedOutput
         if (renderedOutput.isNotEmpty()) {
             val updated = renderedOutput.dropLast(1)
             if (updated.isEmpty()) {
                 rawChars.clear()
                 renderedOutput = ""
-                replaceComposingDirect(ic, prevText, "")
+                if (ic != null) replaceComposingDirect(ic, prevText, "")
             } else {
-                renderedOutput = updated
                 rawChars.clear()
                 rawChars.addAll(rawKeysFor(updated).toList())
-                replaceComposingDirect(ic, prevText, renderedOutput)
+                renderedOutput = transformTelex(rawChars)
+                if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
             }
             return true
         }
         rawChars.removeAt(rawChars.lastIndex)
         renderedOutput = if (rawChars.isEmpty()) "" else transformTelex(rawChars)
-        replaceComposingDirect(ic, prevText, renderedOutput)
+        if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
         return true
     }
 
@@ -600,8 +621,10 @@ class VietnameseEngine {
                     (secondV == 'o' && firstV != 'u') ||
                     (secondV == 'i' && firstV != 'u') ||
                     (secondV == 'y' && firstV != 'u')
-                val trailingIsCoda = vowelIndices[1] < chars.lastIndex &&
-                    chars[vowelIndices[1] + 1].lowercaseChar() in validCodaChars
+                val nextCharAfterVowel = chars.getOrNull(vowelIndices[1] + 1)?.lowercaseChar()
+                val trailingIsCoda = nextCharAfterVowel != null &&
+                    nextCharAfterVowel.isLetter() &&
+                    nextCharAfterVowel in validCodaChars
                 val isOpenOnlyDiphthong = secondV == 'a' && (firstV == 'i' || firstV == 'u' || firstV == 'ư')
                 val hasCoda = trailingIsCoda && !isFallingOffglide && !isOpenOnlyDiphthong
 

@@ -1297,7 +1297,7 @@ class VietKeyboardService : InputMethodService() {
         val ic = currentInputConnection ?: return
         markOwnIcEdit()
         if (mode == Mode.LETTERS && isVietnameseMode) {
-            if (!vnEngine.onBackspace(ic)) {
+            if (!vnEngine.undoLastChar(ic)) {
                 ic.deleteSurroundingText(1, 0)
             }
         } else {

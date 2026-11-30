@@ -51,7 +51,23 @@ class EngineAndGlideTest {
         assertEquals("thuỷ", engine.transformTelex("thuyr".toList()))
         assertEquals("quý", engine.transformTelex("quys".toList()))
 
-        // 4. Đồng bộ chuẩn hóa chánh tả trong SuggestionEngine
+        // 4. Kiểm tra nhấn giữ phím m (?) hoặc n (!) sau "hóa" (ACTION_DOWN gõ 'm'/'n' rồi undoLastChar/onBackspace)
+        engine.modernOrthography = false
+        engine.reset()
+        "hoas".forEach { engine.onChar(it, null) }
+        assertEquals("hóa", engine.composingText)
+        engine.onChar('m', null) // ACTION_DOWN trên phím m (có ký hiệu phụ '?') tạm biến thành "hoám"
+        assertEquals("hoám", engine.composingText)
+        engine.undoLastChar(null) // Long-press kích hoạt '?' -> undo phím 'm' phải trả lại đúng "hóa"
+        assertEquals("hóa", engine.composingText)
+
+        // Và kể cả khi xóa lùi thủ công bằng Backspace từ "hoán" -> phải trả dấu về "hóa"
+        engine.onChar('n', null)
+        assertEquals("hoán", engine.composingText)
+        engine.onBackspace(null)
+        assertEquals("hóa", engine.composingText)
+
+        // 5. Đồng bộ chuẩn hóa chánh tả trong SuggestionEngine
         val suggestion = SuggestionEngine(null).apply { modernOrthography = false }
         assertEquals("hòa", suggestion.normalizeOrthography("hoà"))
         assertEquals("khỏe", suggestion.normalizeOrthography("khoẻ"))
