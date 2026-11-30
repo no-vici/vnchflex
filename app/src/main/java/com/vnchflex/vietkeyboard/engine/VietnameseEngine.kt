@@ -555,7 +555,7 @@ class VietnameseEngine {
                     (secondV == 'y' && firstV != 'u')
                 val trailingIsCoda = vowelIndices[1] < chars.lastIndex &&
                     chars[vowelIndices[1] + 1].lowercaseChar() in validCodaChars
-                val hasCoda = trailingIsCoda && !isFallingOffglide
+                val hasCoda = trailingIsCoda && !isFallingOffglide && !(firstV == 'ư' && secondV == 'a')
 
                 if (vowelIndices[0] > 0 && chars[vowelIndices[0] - 1].lowercaseChar() == 'q' && firstV == 'u') {
                     vowelIndices[1]
