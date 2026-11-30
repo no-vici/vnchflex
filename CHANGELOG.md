@@ -4,7 +4,7 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới
+## [1.3.0] — Non-Composing Apps, Composing Watchdog, Macro Hot Reload & Logo mới (`dc5254c`)
 
 ### Added & Improved (Tính năng mới & Cải thiện)
 - **Chế độ Ứng dụng gõ trực tiếp (`Non-Composing Apps`) & Composing Integrity Watchdog** (`KeyboardPreferences`, `VietnameseEngine`, `VietKeyboardService`, `SettingsActivity`):
@@ -24,7 +24,7 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
-## [Unreleased / Latest] — Kiến trúc Gboard 1-Canvas 120FPS & Đa chạm độc lập (`8a5dd8b`)
+## [1.2.0] — Kiến trúc Gboard 1-Canvas 120FPS & Đa chạm độc lập (`8a5dd8b`)
 
 ### Added & Changed (Tính năng mới & Tái cấu trúc)
 - **Kiến trúc Gboard 1-Canvas (`KeyboardCanvasView`)**:
@@ -37,7 +37,7 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 ---
 
 
-## [Unreleased / Latest] — ONNX Offline AI, Gesture Delete, Spatial Auto-Correct & ACTION_DOWN
+## [1.1.0] — ONNX Offline AI, Gesture Delete, Spatial Auto-Correct & ACTION_DOWN
 
 ### Added & Improved (Tính năng mới & Cải thiện)
 - **Công cụ văn bản thông minh `✨` (chỉ hiện khi bôi đen)** (`VietKeyboardService`, `VietnameseTextNormalizer`, `OnnxVietnameseCorrector`):
@@ -183,7 +183,7 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 ---
 
 
-## Giao diện chuẩn Gboard & Engine Tiếng Việt
+## [1.0.0] — Giao diện chuẩn Gboard & Engine Tiếng Việt
 
 - **Đồng bộ giao diện Gboard** (`278306f`, `e3903a8`, `dd9b256`, `4b536fb`, `b95292e`, `b06f432`, `0fd281c`):
   - Phím hình oval/bo tròn chuẩn Gboard, bỏ gạch chân composing text, dùng icon vector Material sắc nét cho `Shift`, `Backspace`, `Enter`.
