@@ -21,6 +21,44 @@ class EngineAndGlideTest {
     }
 
     @Test
+    fun toneReplacementAndOrthographyStyles() {
+        val engine = VietnameseEngine().apply {
+            modernOrthography = false
+        }
+
+        // 1. Thay dấu trên vần mở oa: hòa -> hóa -> hoán (có âm cuối thì dời sang a)
+        assertEquals("hòa", engine.transformTelex("hoaf".toList()))
+        assertEquals("hóa", engine.transformTelex("hoafs".toList()))
+        assertEquals("hoán", engine.transformTelex("hoafsn".toList()))
+
+        // 2. Thay dấu & khóa vị trí dấu trên vần mở ưa, ia, ua: nữa -> nứa
+        assertEquals("nữa", engine.transformTelex("nuwax".toList()))
+        assertEquals("nứa", engine.transformTelex("nuwaxs".toList()))
+        assertEquals("mía", engine.transformTelex("mias".toList()))
+        assertEquals("mùa", engine.transformTelex("muaf".toList()))
+
+        // 3. Kiểm tra các cặp nguyên âm oa, oe, uy ở chuẩn cũ vs chuẩn mới & giữ nguyên quý/quỳ
+        assertEquals("khỏe", engine.transformTelex("khoer".toList()))
+        assertEquals("thủy", engine.transformTelex("thuyr".toList()))
+        assertEquals("quý", engine.transformTelex("quys".toList()))
+        assertEquals("quỳ", engine.transformTelex("quyf".toList()))
+
+        engine.modernOrthography = true
+        assertEquals("hoà", engine.transformTelex("hoaf".toList()))
+        assertEquals("khoẻ", engine.transformTelex("khoer".toList()))
+        assertEquals("thuỷ", engine.transformTelex("thuyr".toList()))
+        assertEquals("quý", engine.transformTelex("quys".toList()))
+
+        // 4. Đồng bộ chuẩn hóa chính tả trong SuggestionEngine
+        val suggestion = SuggestionEngine(null).apply { modernOrthography = false }
+        assertEquals("hòa", suggestion.normalizeOrthography("hoà"))
+        assertEquals("khỏe", suggestion.normalizeOrthography("khoẻ"))
+        assertEquals("thủy", suggestion.normalizeOrthography("thuỷ"))
+        assertEquals("nữa", suggestion.normalizeOrthography("nưã"))
+        assertEquals("quý", suggestion.normalizeOrthography("quý"))
+    }
+
+    @Test
     fun bilingualSuggestionAndContractions() {
         val suggestion = SuggestionEngine(null)
         assertTrue(suggestion.isKnownWord("ok"))
