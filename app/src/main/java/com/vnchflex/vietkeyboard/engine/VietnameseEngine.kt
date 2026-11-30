@@ -95,36 +95,57 @@ class VietnameseEngine {
     }
 
     fun commit(ic: InputConnection) {
-        if (renderedOutput.isEmpty() && rawChars.isEmpty()) return
-        if (useComposingSpan && renderedOutput.isNotEmpty()) {
-            val normalized = if (!modernOrthography && renderedOutput.length >= 2) {
-                var res = renderedOutput
-                    .replace("oà", "òa").replace("oá", "óa").replace("oả", "ỏa").replace("oã", "õa").replace("oạ", "ọa")
-                    .replace("Oà", "Òa").replace("Oá", "Óa").replace("Oả", "Ỏa").replace("Oã", "Õa").replace("Oạ", "Ọa")
-                    .replace("oè", "òe").replace("oé", "óe").replace("oẻ", "ỏe").replace("oẽ", "õe").replace("oẹ", "ọe")
-                    .replace("Oè", "Òe").replace("Oé", "Óe").replace("Oẻ", "Ỏe").replace("Oẽ", "Õe").replace("Oẹ", "Ọe")
-                if (!res.startsWith("qu", ignoreCase = true)) {
-                    res = res
-                        .replace("uỳ", "ùy").replace("uý", "úy").replace("uỷ", "ủy").replace("uỹ", "ũy").replace("uỵ", "ụy")
-                        .replace("Uỳ", "Ùy").replace("Uý", "Úy").replace("Uỷ", "Ủy").replace("Uỹ", "Ũy").replace("Uỵ", "Ụy")
-                }
-                res
-            } else {
-                renderedOutput
-            }
-            val finalStr = editorTextFor(normalized)
+        commit(ic, "")
+    }
+
+    /**
+     * Chốt từ đang gõ và (tuỳ chọn) ký tự đi kèm trong MỘT lần commitText duy nhất.
+     *
+     * Không dùng `setComposingText` rồi `finishComposingText` riêng lẻ: một số editor
+     * (Chrome/WebView/Zalo...) chạy auto-correct ngay khi composing kết thúc, làm dời
+     * dấu thanh trên `hóa` sang `a` chỉ vì người dùng gõ thêm `!` hoặc `?`.
+     * `commitText` thay thế span composing hiện tại và kết thúc composing cùng lúc,
+     * nên editor không có cơ hội tự sửa chữ trước khi dấu câu được chèn vào.
+     */
+    fun commit(ic: InputConnection, suffix: String) {
+        if (renderedOutput.isEmpty() && rawChars.isEmpty()) {
+            if (suffix.isNotEmpty()) ic.commitText(suffix, 1)
+            return
+        }
+        val finalStr = if (useComposingSpan && renderedOutput.isNotEmpty()) {
+            editorTextFor(normalizeForCommit(renderedOutput))
+        } else {
+            // Chế độ không dùng composing span: chữ đã được ghi trực tiếp vào editor.
+            ""
+        }
+        if (finalStr.isNotEmpty() || suffix.isNotEmpty()) {
             ic.beginBatchEdit()
             try {
-                ic.setComposingText(finalStr, 1)
-                ic.finishComposingText()
+                ic.commitText(finalStr + suffix, 1)
             } finally {
                 ic.endBatchEdit()
             }
-        } else if (useComposingSpan) {
-            ic.finishComposingText()
         }
         rawChars.clear()
         renderedOutput = ""
+    }
+
+    /** Ép chánh tả theo lựa chọn của người dùng trước khi chốt từ (kiểu cũ: òa/òe/úy). */
+    private fun normalizeForCommit(text: String): String {
+        if (modernOrthography || text.length < 2) return text
+        var res = text
+            .replace("oà", "òa").replace("oá", "óa").replace("oả", "ỏa").replace("oã", "õa").replace("oạ", "ọa")
+            .replace("Oà", "Òa").replace("Oá", "Óa").replace("Oả", "Ỏa").replace("Oã", "Õa").replace("Oạ", "Ọa")
+            .replace("oè", "òe").replace("oé", "óe").replace("oẻ", "ỏe").replace("oẽ", "õe").replace("oẹ", "ọe")
+            .replace("Oè", "Òe").replace("Oé", "Óe").replace("Oẻ", "Ỏe").replace("Oẽ", "Õe").replace("Oẹ", "Ọe")
+            .replace("ưà", "ừa").replace("ưá", "ứa").replace("ưả", "ửa").replace("ưã", "ữa").replace("ưạ", "ựa")
+            .replace("Ưà", "Ừa").replace("Ưá", "Ứa").replace("Ưả", "Ửa").replace("Ưã", "Ữa").replace("Ưạ", "Ựa")
+        if (!res.startsWith("qu", ignoreCase = true)) {
+            res = res
+                .replace("uỳ", "ùy").replace("uý", "úy").replace("uỷ", "ủy").replace("uỹ", "ũy").replace("uỵ", "ụy")
+                .replace("Uỳ", "Ùy").replace("Uý", "Úy").replace("Uỷ", "Ủy").replace("Uỹ", "Ũy").replace("Uỵ", "Ụy")
+        }
+        return res
     }
 
     fun reset(ic: InputConnection? = null) {

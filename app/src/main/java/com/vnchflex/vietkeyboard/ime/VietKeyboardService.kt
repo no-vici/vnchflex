@@ -734,6 +734,12 @@ class VietKeyboardService : InputMethodService() {
             }
             return
         }
+        // Dấu câu lấy từ long-press alternate (vd: !, ? trên phím . / ,) phải đi cùng
+        // đường onPunctuation để được chốt nguyên tử cùng từ đang gõ và tự thêm dấu cách.
+        if (symbol.length == 1 && symbol[0] in ".,;:!?") {
+            onPunctuation(symbol[0])
+            return
+        }
         if (symbol.length == 1 && tryExpandMacroOnTrigger(symbol[0])) return
         commitRaw(symbol)
     }
@@ -914,21 +920,9 @@ class VietKeyboardService : InputMethodService() {
             }
             lastAutoCorrection = null
             justExpandedMacroWithSpace = false
-            if (vnEngine.useComposingSpan && finishedWord.isNotEmpty()) {
-                val finalWord = if (vnEngine.stripAccentsOnCommit) {
-                    com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(finishedWord)
-                } else {
-                    applyUserOrthography(finishedWord)
-                }
-                vnEngine.reset()
-                ic.beginBatchEdit()
-                ic.commitText("$finalWord$c", 1)
-                ic.finishComposingText()
-                ic.endBatchEdit()
-            } else {
-                vnEngine.commit(ic)
-                ic.commitText(c.toString(), 1)
-            }
+            // Chốt từ + dấu câu trong một lần commitText để editor không kịp auto-correct
+            // (lỗi dấu thanh trên 'o' bị dời sang 'a' khi gõ '!', '?').
+            vnEngine.commit(ic, c.toString())
             trackCommittedChar(c)
             updateAutoCapitalization()
             scheduleSuggestionsUpdate("")
@@ -957,8 +951,9 @@ class VietKeyboardService : InputMethodService() {
         if (altPopup?.isShowing == true) dismissAltPopup()
         val ic = currentInputConnection ?: return
         markOwnIcEdit()
-        vnEngine.commit(ic)
-        ic.commitText(text, 1)
+        // Atomic commit: tránh để editor nhận một sự kiện finishComposingText riêng
+        // rồi mới nhận ký hiệu, vì nó có thể tự "sửa" hóa -> hoá trước khi chèn ký hiệu.
+        vnEngine.commit(ic, text)
         if (text.isNotEmpty() && text.all { it.isLetterOrDigit() }) {
             currentTokenBuffer.append(text)
         } else {
@@ -1872,11 +1867,6 @@ class VietKeyboardService : InputMethodService() {
     private var composingBrokenStrikes: Int = 0
     private var expectedNonComposingSnapshot: String = ""
     private var stripAccentStrikes: Int = 0
-
-    private fun applyUserOrthography(text: String): String {
-        if (prefs.modernOrthography || text.length < 2) return text
-        return if (::suggestionEngine.isInitialized) suggestionEngine.normalizeOrthography(text) else text
-    }
 
     private fun isBankingApp(pkg: String): Boolean {
         if (pkg.isEmpty()) return false

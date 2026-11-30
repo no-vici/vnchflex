@@ -1,11 +1,13 @@
 package com.vnchflex.vietkeyboard
 
+import android.view.inputmethod.InputConnection
 import com.vnchflex.vietkeyboard.engine.VietnameseEngine
 import com.vnchflex.vietkeyboard.ime.GlideDecoder
 import com.vnchflex.vietkeyboard.suggestion.SuggestionEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.lang.reflect.Proxy
 
 class EngineAndGlideTest {
 
@@ -89,5 +91,62 @@ class EngineAndGlideTest {
         val elapsedMs = (System.nanoTime() - startNs) / 1_000_000.0
         println("GlideDecoder 100x decode took: $elapsedMs ms (${elapsedMs * 10} us/call)")
         assertTrue("GlideDecoder too slow: $elapsedMs ms", elapsedMs < 2000.0)
+    }
+
+    /** InputConnection giả để kiểm tra thứ tự thao tác khi chốt composing. */
+    private class RecordingInputConnection {
+        val calls = mutableListOf<Pair<String, String>>()
+
+        val ic: InputConnection = Proxy.newProxyInstance(
+            InputConnection::class.java.classLoader,
+            arrayOf(InputConnection::class.java)
+        ) { _, method, args ->
+            calls += method.name to args?.joinToString("|") { it?.toString().orEmpty() }.orEmpty()
+            when (method.returnType) {
+                java.lang.Boolean.TYPE -> true
+                CharSequence::class.java -> ""
+                else -> null
+            }
+        } as InputConnection
+    }
+
+    @Test
+    fun punctuationCommitKeepsToneOnO() {
+        val tones = listOf(
+            's' to "hóa", 'f' to "hòa", 'r' to "hỏa", 'x' to "hõa", 'j' to "họa"
+        )
+        for ((toneKey, expected) in tones) {
+            for (punct in listOf("!", "?")) {
+                val rec = RecordingInputConnection()
+                val engine = VietnameseEngine().apply { modernOrthography = false }
+                "hoa$toneKey".forEach { engine.onChar(it, rec.ic) }
+                assertEquals(expected, engine.composingText)
+
+                engine.commit(rec.ic, punct)
+
+                assertEquals(
+                    "$expected$punct",
+                    rec.calls.first { it.first == "commitText" }.second.substringBefore("|")
+                )
+                assertEquals(1, rec.calls.count { it.first == "commitText" })
+                assertEquals(
+                    "Không được gọi finishComposingText riêng (editor sẽ auto-correct hóa -> hoá)",
+                    0, rec.calls.count { it.first == "finishComposingText" }
+                )
+                assertEquals(
+                    "Thao tác cuối cùng phải là commitText, không để composing span tồn tại riêng",
+                    "commitText",
+                    rec.calls.last { it.first in setOf("commitText", "setComposingText", "finishComposingText") }.first
+                )
+            }
+        }
+    }
+
+    @Test
+    fun oldOrthographyIsRecognizedWithoutRewriting() {
+        val suggestion = SuggestionEngine(null).apply { modernOrthography = false }
+        assertTrue("hóa phải được coi là từ đúng ở chánh tả cũ", suggestion.isKnownWord("hóa"))
+        assertTrue("hòa phải được coi là từ đúng ở chánh tả cũ", suggestion.isKnownWord("hòa"))
+        assertEquals("hóa", suggestion.normalizeOrthography("hoá"))
     }
 }

@@ -1144,11 +1144,15 @@ class SuggestionEngine(context: Context? = null) {
         val toOld = word
             .replace("oà", "òa").replace("oá", "óa").replace("oả", "ỏa").replace("oã", "õa").replace("oạ", "ọa")
             .replace("oè", "òe").replace("oé", "óe").replace("oẻ", "ỏe").replace("oẽ", "õe").replace("oẹ", "ọe")
+            .replace("ưà", "ừa").replace("ưá", "ứa").replace("ưả", "ửa").replace("ưã", "ữa").replace("ưạ", "ựa")
             .replace("uỳ", "ùy").replace("uý", "úy").replace("uỷ", "ủy").replace("uỹ", "ũy").replace("uỵ", "ụy")
         if (toOld != word) return toOld
+        // Chiều ngược lại: từ điển lưu "hoá", người dùng gõ chánh tả cũ "hóa".
+        // Nhận diện cả hai giúp SpellChecker không gắn cờ "hóa" là từ sai rồi tự sửa thành "hoá".
         return word
             .replace("òa", "oà").replace("óa", "oá").replace("ỏa", "oả").replace("õa", "oã").replace("ọa", "oạ")
             .replace("òe", "oè").replace("óe", "oé").replace("ỏe", "oẻ").replace("õe", "oẽ").replace("ọe", "oẹ")
+            .replace("ừa", "ưà").replace("ứa", "ưá").replace("ửa", "ưả").replace("ữa", "ưã").replace("ựa", "ưạ")
             .replace("ùy", "uỳ").replace("úy", "uý").replace("ủy", "uỷ").replace("ũy", "uỹ").replace("ụy", "uỵ")
     }
 
