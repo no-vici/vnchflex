@@ -1123,13 +1123,14 @@ class VietKeyboardService : InputMethodService() {
             val runnable = Runnable {
                 val activeIc = currentInputConnection ?: return@Runnable
                 if (vnEngine.isComposing) return@Runnable
-                val after = activeIc.getTextAfterCursor(1, 0)?.toString().orEmpty()
-                if (after.isNotEmpty() && after[0].isLetter()) return@Runnable
                 val before = activeIc.getTextBeforeCursor(64, 0)?.toString().orEmpty()
-                val word = before.takeLastWhile { it.isLetter() }
-                if (word.isNotEmpty() && vnEngine.isWordInRing(word)) {
-                    if (vnEngine.rehydrateFromRing(word, activeIc)) {
-                        scheduleSuggestionsUpdate(word)
+                val after = activeIc.getTextAfterCursor(64, 0)?.toString().orEmpty()
+                val beforeWord = before.takeLastWhile { it.isLetter() }
+                val afterWord = after.takeWhile { it.isLetter() }
+                val fullWord = beforeWord + afterWord
+                if (fullWord.isNotEmpty() && beforeWord.isNotEmpty()) {
+                    if (vnEngine.rehydrateFromRing(fullWord, activeIc, beforeWord.length, afterWord.length)) {
+                        scheduleSuggestionsUpdate(fullWord)
                     }
                 }
             }

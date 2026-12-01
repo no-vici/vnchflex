@@ -73,6 +73,16 @@ class VietnameseEngine {
             lastRawSnapshot = rawChars.toList()
             lastRenderedSnapshot = renderedOutput
             rawChars.add(input)
+            val native = nativeEngine
+            if (native != null) {
+                native.setOptions(modernOrthography, quickTelex, false, autoRestoreEnglish)
+                val res = native.processKey(input)
+                if (res.consumed) {
+                    renderedOutput = native.currentWord().ifEmpty { res.commitText }
+                    if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
+                    return true
+                }
+            }
             renderedOutput = transformTelex(rawChars)
             if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
             return true
@@ -101,6 +111,13 @@ class VietnameseEngine {
         lastRawSnapshot = null
         lastRenderedSnapshot = null
         val prevText = renderedOutput
+        val native = nativeEngine
+        if (native != null && native.handleBackspace()) {
+            renderedOutput = native.currentWord()
+            if (renderedOutput.isEmpty()) rawChars.clear()
+            if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
+            return true
+        }
         if (renderedOutput.isNotEmpty()) {
             val updated = renderedOutput.dropLast(1)
             if (updated.isEmpty()) {
@@ -204,7 +221,12 @@ class VietnameseEngine {
     fun isWordInRing(word: String): Boolean =
         wordRing.any { it.rendered.equals(word, ignoreCase = false) }
 
-    fun rehydrateFromRing(word: String, ic: InputConnection? = null): Boolean {
+    fun rehydrateFromRing(
+        word: String,
+        ic: InputConnection? = null,
+        beforeLen: Int = word.length,
+        afterLen: Int = 0
+    ): Boolean {
         if (word.isEmpty() || !useComposingSpan) return false
         val entry = wordRing.lastOrNull { it.rendered == word }
         val keys = entry?.rawKeys ?: rawKeysFor(word)
@@ -214,7 +236,7 @@ class VietnameseEngine {
         if (ic != null) {
             ic.beginBatchEdit()
             try {
-                ic.deleteSurroundingText(word.length, 0)
+                ic.deleteSurroundingText(beforeLen, afterLen)
                 ic.setComposingText(word, 1)
             } finally {
                 ic.endBatchEdit()
