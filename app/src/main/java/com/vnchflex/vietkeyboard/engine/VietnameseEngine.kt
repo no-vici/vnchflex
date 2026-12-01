@@ -814,7 +814,7 @@ class VietnameseEngine {
     fun isInEnglishMomentum(): Boolean = englishMomentumCount >= 2
 
     companion object {
-        const val MAX_WORD_RING_SIZE = 8
+        const val MAX_WORD_RING_SIZE = 24
 
         private fun hasValidVietnameseOnsetVowel(lowerRaw: String): Boolean {
             if (lowerRaw.length < 2) return true

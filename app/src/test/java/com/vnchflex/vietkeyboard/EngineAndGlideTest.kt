@@ -261,20 +261,20 @@ class EngineAndGlideTest {
         assertTrue(!macroEngine.tryExpand(rec.ic, ' ', beforeCursor = "hn"))
         assertTrue(macroEngine.tryExpand(rec.ic, ' ', beforeCursor = "hn"))
 
-        // 8. Ring 8 từ & rehydrateFromRing để sửa dấu
+        // 8. Ring 24 từ & rehydrateFromRing để sửa dấu
         val ringEngine = VietnameseEngine()
         val ringRec = RecordingInputConnection()
-        val words = listOf("mootj", "hai", "ba", "boons", "nawm", "saus", "bayr", "tams", "chisn", "muowif")
+        val words = (1..26).map { idx -> if (idx == 4) "boons" else "tu${'a' + (idx - 1)}" }
         for (w in words) {
             w.forEach { ringEngine.onChar(it, ringRec.ic) }
             ringEngine.commit(ringRec.ic, " ")
         }
         val ring = ringEngine.ringSnapshot()
         assertEquals(VietnameseEngine.MAX_WORD_RING_SIZE, ring.size)
-        assertEquals("ba", ring.first().rendered)
-        assertEquals("mười", ring.last().rendered)
+        assertEquals("tuc", ring.first().rendered)
+        assertEquals("tuz", ring.last().rendered)
         assertTrue(ringEngine.isWordInRing("bốn"))
-        assertTrue(!ringEngine.isWordInRing("một"))
+        assertTrue(!ringEngine.isWordInRing("tua"))
 
         // Rehydrate từ "bốn" trong ring và nhấn 'w' để đổi thành "bớn"
         assertTrue(ringEngine.rehydrateFromRing("bốn", ringRec.ic))
