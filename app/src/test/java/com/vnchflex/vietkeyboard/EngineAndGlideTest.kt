@@ -281,5 +281,15 @@ class EngineAndGlideTest {
         assertEquals("bốn", ringEngine.composingText)
         ringEngine.onChar('w', ringRec.ic)
         assertEquals("bớn", ringEngine.composingText)
+
+        // 9. Bảo toàn kéo dài nguyên âm biểu cảm (ừaaa, ờaaa, trờiiii, mưaaaa, nhéeee)
+        assertEquals("ừaaa", engine.transformTelex("uwfaaa".toList()))
+        assertEquals("ờaaa", engine.transformTelex("owfaaa".toList()))
+        assertEquals("trờiiii", engine.transformTelex("trowfiiii".toList()))
+        assertEquals("mưaaaa", engine.transformTelex("muwaaaa".toList()))
+        assertEquals("nhéeee", engine.transformTelex("nheseee".toList()))
+        assertTrue(VietnameseEngine.isValidElongatedVietnameseWord("ừaaa"))
+        assertTrue(VietnameseEngine.isValidElongatedVietnameseWord("trờiiii"))
+        assertTrue(!VietnameseEngine.isValidElongatedVietnameseWord("aaaaa"))
     }
 }

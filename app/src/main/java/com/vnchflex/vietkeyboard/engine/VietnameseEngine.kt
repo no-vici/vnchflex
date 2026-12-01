@@ -317,6 +317,9 @@ class VietnameseEngine {
             return chars.joinToString("")
         }
 
+        // Bảo toàn kéo dài nguyên âm biểu cảm (vd: ừaaa, ờaaa, trờiiii, mưaaaa, nhéeee)
+        transformElongatedExpressive(chars)?.let { return it }
+
         // Kiểm tra phụ âm đầu không chuẩn tiếng Việt (dz-, f-, j-, z-, w-) theo quy tắc vnchKey
         val firstLower = lowerRaw.first()
         val isDzOnset = lowerRaw.startsWith("dz")
@@ -346,6 +349,37 @@ class VietnameseEngine {
         }
 
         return transformTelexCore(chars, isDzOnset = isDzOnset)
+    }
+
+    private fun transformElongatedExpressive(chars: List<Char>): String? {
+        if (chars.size < 4) return null
+        val tailChar = chars.last().lowercaseChar()
+        if (tailChar !in "aeiouy") return null
+        var runStart = chars.lastIndex
+        while (runStart > 0 && chars[runStart - 1].lowercaseChar() == tailChar) {
+            runStart--
+        }
+        val runLen = chars.size - runStart
+        if (runLen < 2 || runStart == 0) return null
+
+        // Case A: phần trước cụm lặp đã là âm tiết tiếng Việt có dấu (vd: uwf + aaa -> ừaaa, owf + aaa -> ờaaa)
+        val prefix = chars.subList(0, runStart)
+        val prefixTransformed = transformTelexCore(prefix, isDzOnset = prefix.size >= 2 && prefix[0].lowercaseChar() == 'd' && prefix[1].lowercaseChar() == 'z')
+        if (prefixTransformed.any { it.code > 127 }) {
+            val candidate = prefixTransformed + chars.subList(runStart, chars.size).joinToString("")
+            if (isValidElongatedVietnameseWord(candidate)) return candidate
+        }
+
+        // Case B: phần trước + 1 nguyên âm cuối là âm tiết tiếng Việt có dấu (vd: trowfi + iii -> trờiiii, nhes + eee -> nhéeee, muwa + aaa -> mưaaaa)
+        if (runLen >= 3) {
+            val baseWithOne = chars.subList(0, runStart + 1)
+            val baseTransformed = transformTelexCore(baseWithOne, isDzOnset = baseWithOne.size >= 2 && baseWithOne[0].lowercaseChar() == 'd' && baseWithOne[1].lowercaseChar() == 'z')
+            if (baseTransformed.any { it.code > 127 }) {
+                val candidate = baseTransformed + chars.subList(runStart + 1, chars.size).joinToString("")
+                if (isValidElongatedVietnameseWord(candidate)) return candidate
+            }
+        }
+        return null
     }
 
     private fun transformTelexCore(chars: List<Char>, isDzOnset: Boolean): String {
@@ -815,6 +849,18 @@ class VietnameseEngine {
 
     companion object {
         const val MAX_WORD_RING_SIZE = 24
+
+        fun isValidElongatedVietnameseWord(word: String): Boolean {
+            if (word.length < 4) return false
+            val tail = word.last().lowercaseChar()
+            if (tail !in "aeiouy") return false
+            var runStart = word.lastIndex
+            while (runStart > 0 && word[runStart - 1].lowercaseChar() == tail) {
+                runStart--
+            }
+            if (word.length - runStart < 2 || runStart == 0) return false
+            return word.substring(0, runStart + 1).any { it.code > 127 }
+        }
 
         private fun hasValidVietnameseOnsetVowel(lowerRaw: String): Boolean {
             if (lowerRaw.length < 2) return true
