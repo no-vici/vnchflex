@@ -8,15 +8,38 @@ import android.view.inputmethod.InputConnection
  * and technical delimiter suppression (e.g. `.vn`, `user@hn`, `file_dc.txt`).
  */
 class MacroEngine(initialMacros: List<Macro> = emptyList()) {
+    enum class UndoState {
+        NONE,
+        EXPANDED,
+        TRIGGER_DELETED
+    }
+
     @Volatile
     private var macros: List<Macro> = initialMacros
 
-    /** Stores (originalTokenWithTrigger, expandedTextWithTrigger) for double-backspace undo */
+    /** Stores (originalTokenWithTrigger, expandedTextWithTrigger) for 2-step backspace undo */
     var lastExpansion: Pair<String, String>? = null
         private set
 
+    var undoState: UndoState = UndoState.NONE
+        private set
+
+    private var suppressedToken: String? = null
+
+    fun markTriggerDeleted() {
+        if (undoState == UndoState.EXPANDED) {
+            undoState = UndoState.TRIGGER_DELETED
+        }
+    }
+
+    fun markSuppressed(token: String) {
+        suppressedToken = token
+        clearLastExpansion()
+    }
+
     fun clearLastExpansion() {
         lastExpansion = null
+        undoState = UndoState.NONE
     }
 
     fun update(newMacros: List<Macro>) {
@@ -40,6 +63,12 @@ class MacroEngine(initialMacros: List<Macro> = emptyList()) {
             return false
         }
 
+        if (suppressedToken != null && suppressedToken.equals(token, ignoreCase = true)) {
+            suppressedToken = null
+            return false
+        }
+        suppressedToken = null
+
         val macro = findMacro(token) ?: return false
         val expanded = adaptCase(token, resolveVariables(macro.expansion))
         val expandedWithTrigger = expanded + trigger
@@ -53,6 +82,7 @@ class MacroEngine(initialMacros: List<Macro> = emptyList()) {
             if (!deleted) return false
             ic.commitText(expandedWithTrigger, 1)
             lastExpansion = (token + trigger) to expandedWithTrigger
+            undoState = UndoState.EXPANDED
         } finally {
             ic.endBatchEdit()
         }

@@ -95,6 +95,7 @@ class VietKeyboardService : InputMethodService() {
     private var audioManager: AudioManager? = null
     private var vibrator: android.os.Vibrator? = null
     private val popupHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pendingSpaceRehydrateRunnable: Runnable? = null
     private var pendingPopupAnchor: View? = null
     private var pendingPopupLabel: String = ""
     private val showPopupRunnable = Runnable {
@@ -263,6 +264,9 @@ class VietKeyboardService : InputMethodService() {
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        if (!restarting) {
+            vnEngine.clearRing()
+        }
         forceRawAsciiForField = shouldForceRawAsciiInput(attribute)
         noSuggestionsForField = shouldDisableSuggestions(attribute)
         currentTargetPackage = attribute?.packageName.orEmpty()
@@ -821,6 +825,7 @@ class VietKeyboardService : InputMethodService() {
     private fun onChar(c: Char) {
         if (c != ' ') {
             justInsertedAutoSpaceAfterPunct = false
+            macroEngine.clearLastExpansion()
         }
         // Space rollover: nếu ngón tay vẫn đang giữ Space (chưa swipe/long-press) mà chạm phím khác, chốt Space ngay
         if (c != ' ' && isSpacePressed && !spaceCommittedByRollover) {
@@ -1031,27 +1036,39 @@ class VietKeyboardService : InputMethodService() {
         }
         lastAutoCorrection = null
 
-        // 1. Double-backspace to undo last macro expansion (e.g. "Hà Nội " -> "hn ")
+        // 1. 2-step backspace to undo last macro expansion (independent of 600ms timeout, with suppressed_macro)
         val lastMacro = macroEngine.lastExpansion
-        if (lastMacro != null) {
-            if (now - lastBackspaceClickTime < 600L && !backspaceRepeating) {
-                val (orig, expanded) = lastMacro
-                val before = ic.getTextBeforeCursor(expanded.length + 2, 0)?.toString().orEmpty()
-                // After first backspace, 1 char was already deleted from `expanded`
-                val expandedAfterOneDelete = expanded.dropLast(1)
-                if (expandedAfterOneDelete.isNotEmpty() && before.endsWith(expandedAfterOneDelete)) {
-                    ic.beginBatchEdit()
-                    ic.deleteSurroundingText(expandedAfterOneDelete.length, 0)
-                    ic.commitText(orig, 1)
-                    ic.endBatchEdit()
-                    macroEngine.clearLastExpansion()
-                    lastBackspaceClickTime = 0L
+        if (lastMacro != null && !backspaceRepeating) {
+            when (macroEngine.undoState) {
+                MacroEngine.UndoState.EXPANDED -> {
+                    ic.deleteSurroundingText(1, 0)
+                    macroEngine.markTriggerDeleted()
+                    lastBackspaceClickTime = now
                     scheduleSuggestionsUpdate("")
                     return
                 }
-            } else if (now - lastBackspaceClickTime >= 600L) {
-                macroEngine.clearLastExpansion()
+                MacroEngine.UndoState.TRIGGER_DELETED -> {
+                    val (orig, expanded) = lastMacro
+                    val before = ic.getTextBeforeCursor(expanded.length + 2, 0)?.toString().orEmpty()
+                    val expandedAfterOneDelete = expanded.dropLast(1)
+                    if (expandedAfterOneDelete.isNotEmpty() && before.endsWith(expandedAfterOneDelete)) {
+                        val rawToken = orig.dropLast(1)
+                        ic.beginBatchEdit()
+                        ic.deleteSurroundingText(expandedAfterOneDelete.length, 0)
+                        ic.commitText(rawToken, 1)
+                        ic.endBatchEdit()
+                        macroEngine.markSuppressed(rawToken)
+                        lastBackspaceClickTime = 0L
+                        scheduleSuggestionsUpdate("")
+                        return
+                    } else {
+                        macroEngine.clearLastExpansion()
+                    }
+                }
+                MacroEngine.UndoState.NONE -> macroEngine.clearLastExpansion()
             }
+        } else if (lastMacro != null) {
+            macroEngine.clearLastExpansion()
         }
         lastBackspaceClickTime = now
 
@@ -1094,9 +1111,31 @@ class VietKeyboardService : InputMethodService() {
 
     private fun moveCursor(delta: Int) {
         val ic = currentInputConnection ?: return
+        if (isVietnameseMode && vnEngine.isComposing) {
+            vnEngine.commit(ic)
+        }
         val keyCode = if (delta < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
         ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
         ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+
+        if (isVietnameseMode && vnEngine.useComposingSpan) {
+            pendingSpaceRehydrateRunnable?.let { popupHandler.removeCallbacks(it) }
+            val runnable = Runnable {
+                val activeIc = currentInputConnection ?: return@Runnable
+                if (vnEngine.isComposing) return@Runnable
+                val after = activeIc.getTextAfterCursor(1, 0)?.toString().orEmpty()
+                if (after.isNotEmpty() && after[0].isLetter()) return@Runnable
+                val before = activeIc.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+                val word = before.takeLastWhile { it.isLetter() }
+                if (word.isNotEmpty() && vnEngine.isWordInRing(word)) {
+                    if (vnEngine.rehydrateFromRing(word, activeIc)) {
+                        scheduleSuggestionsUpdate(word)
+                    }
+                }
+            }
+            pendingSpaceRehydrateRunnable = runnable
+            popupHandler.postDelayed(runnable, 50L)
+        }
     }
 
     private fun alternatesForLetter(base: String): List<String> {

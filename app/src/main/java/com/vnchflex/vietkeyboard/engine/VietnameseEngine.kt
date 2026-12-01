@@ -53,10 +53,16 @@ class VietnameseEngine {
         )
     }
 
+    data class RingEntry(val rawKeys: String, val rendered: String)
+
     private val rawChars = mutableListOf<Char>()
     private var renderedOutput: String = ""
     private var lastRawSnapshot: List<Char>? = null
     private var lastRenderedSnapshot: String? = null
+    private val hotPathBuilder = StringBuilder(32)
+    private val hotPathResult = ArrayList<Char>(32)
+    private val wordRing = ArrayDeque<RingEntry>(MAX_WORD_RING_SIZE)
+    private val nativeEngine: NativeVnchKey? = if (NativeVnchKey.isAvailable) NativeVnchKey() else null
 
     val composingText: String get() = renderedOutput
     val isComposing: Boolean get() = rawChars.isNotEmpty()
@@ -147,10 +153,14 @@ class VietnameseEngine {
                 ic.endBatchEdit()
             }
         }
+        if (renderedOutput.isNotEmpty() && rawChars.isNotEmpty()) {
+            pushToRing(rawChars.joinToString(""), renderedOutput)
+        }
         lastRawSnapshot = null
         lastRenderedSnapshot = null
         rawChars.clear()
         renderedOutput = ""
+        nativeEngine?.reset()
     }
 
     fun reset(ic: InputConnection? = null) {
@@ -167,6 +177,7 @@ class VietnameseEngine {
         lastRenderedSnapshot = null
         rawChars.clear()
         renderedOutput = ""
+        nativeEngine?.reset()
     }
 
     /**
@@ -176,6 +187,42 @@ class VietnameseEngine {
      * Lưu ý: Ở chế độ không dùng composing span (app ngân hàng / Telegram), không nạp lại từ cũ
      * để tránh xung đột với TextWatcher định dạng lại chữ trên mỗi phím xóa.
      */
+    fun pushToRing(rawKeys: String, rendered: String) {
+        if (rawKeys.isEmpty() || rendered.isEmpty()) return
+        if (wordRing.size >= MAX_WORD_RING_SIZE) {
+            wordRing.removeFirst()
+        }
+        wordRing.addLast(RingEntry(rawKeys, rendered))
+    }
+
+    fun ringSnapshot(): List<RingEntry> = wordRing.toList()
+
+    fun clearRing() {
+        wordRing.clear()
+    }
+
+    fun isWordInRing(word: String): Boolean =
+        wordRing.any { it.rendered.equals(word, ignoreCase = false) }
+
+    fun rehydrateFromRing(word: String, ic: InputConnection? = null): Boolean {
+        if (word.isEmpty() || !useComposingSpan) return false
+        val entry = wordRing.lastOrNull { it.rendered == word }
+        val keys = entry?.rawKeys ?: rawKeysFor(word)
+        rawChars.clear()
+        rawChars.addAll(keys.toList())
+        renderedOutput = word
+        if (ic != null) {
+            ic.beginBatchEdit()
+            try {
+                ic.deleteSurroundingText(word.length, 0)
+                ic.setComposingText(word, 1)
+            } finally {
+                ic.endBatchEdit()
+            }
+        }
+        return true
+    }
+
     fun rehydrateWord(word: String, ic: InputConnection? = null) {
         if (word.isEmpty() || !useComposingSpan) return
         rawChars.clear()
@@ -248,15 +295,25 @@ class VietnameseEngine {
     // ==================== TELEX BỎ DẤU TỰ DO & PHƯƠNG NGỮ NAM BỘ (PHONG CÁCH VNCHKEY) ====================
     fun transformTelex(chars: List<Char>): String {
         if (chars.isEmpty()) return ""
-        val lowerRaw = chars.map { it.lowercaseChar() }.joinToString("")
+        hotPathBuilder.setLength(0)
+        for (c in chars) hotPathBuilder.append(c.lowercaseChar())
+        val lowerRaw = hotPathBuilder.toString()
 
         // Giữ nguyên các từ trong whitelist của người dùng
-        if (lowerRaw in userWhitelist) {
+        if (lowerRaw in userWhitelist || lowerRaw in learnedEnglishWhitelist) {
             return chars.joinToString("")
         }
 
         // Tự động khôi phục từ tiếng Anh chuẩn vnchKey (vd: text -> text, next -> next, flex -> flex, more -> more...)
-        if (autoRestoreEnglish && lowerRaw in ENGLISH_AUTO_RESTORE_WORDS) {
+        if (autoRestoreEnglish &&
+            lowerRaw !in VIETNAMESE_COLLISION_EXCEPTIONS &&
+            lowerRaw in ENGLISH_AUTO_RESTORE_WORDS
+        ) {
+            return chars.joinToString("")
+        }
+
+        // Luật ghép phụ âm đầu tiếng Việt (c, g, ng, gh, ngh)
+        if (!hasValidVietnameseOnsetVowel(lowerRaw)) {
             return chars.joinToString("")
         }
 
@@ -292,7 +349,8 @@ class VietnameseEngine {
     }
 
     private fun transformTelexCore(chars: List<Char>, isDzOnset: Boolean): String {
-        val result = mutableListOf<Char>()
+        val result = hotPathResult
+        result.clear()
         var tone = Tone.NONE
         var toneEscapeActive = false
         var hornCancelled = false
@@ -464,6 +522,19 @@ class VietnameseEngine {
                     val vLower = result[idx].lowercaseChar()
                     val vUpper = result[idx].isUpperCase()
                     if (vLower == 'ă' || vLower == 'ư' || vLower == 'ơ') {
+                        // Nhấn đúp w trên nguyên âm đã có trăng/móc -> hoàn nguyên về nguyên âm gốc + 'w'
+                        val plain = when (vLower) {
+                            'ă' -> 'a'
+                            'ơ' -> 'o'
+                            else -> 'u'
+                        }
+                        if (vLower == 'ơ' && idx >= 1 && result[idx - 1].lowercaseChar() == 'ư') {
+                            result[idx - 1] = if (result[idx - 1].isUpperCase()) 'U' else 'u'
+                        }
+                        result[idx] = if (vUpper) plain.uppercaseChar() else plain
+                        result.add(ch)
+                        hornCancelled = true
+                        transformed = true
                         break
                     } else if (vLower == 'a' || vLower == 'â') {
                         if (idx >= 1 && result[idx - 1].lowercaseChar() == 'u') {
@@ -481,7 +552,11 @@ class VietnameseEngine {
                         if (idx >= 1) {
                             val prevLower = result[idx - 1].lowercaseChar()
                             val isAfterQ = idx >= 2 && result[idx - 2].lowercaseChar() == 'q'
-                            if (!isAfterQ && (prevLower == 'u' || prevLower == 'ư')) {
+                            val isUoException = idx == result.lastIndex && (
+                                (idx == 2 && result[0].lowercaseChar() == 'h') ||
+                                (idx == 3 && result[0].lowercaseChar() == 't' && result[1].lowercaseChar() == 'h')
+                            )
+                            if (!isAfterQ && !isUoException && (prevLower == 'u' || prevLower == 'ư')) {
                                 result[idx - 1] = if (result[idx - 1].isUpperCase()) 'Ư' else 'ư'
                             }
                         }
@@ -587,9 +662,27 @@ class VietnameseEngine {
         }
 
         if (tone != Tone.NONE) {
-            applyTone(result, tone, modernOrthography)
+            val isForbiddenStopTone = hasStopCoda(result) &&
+                (tone == Tone.GRAVE || tone == Tone.HOOK || tone == Tone.TILDE)
+            if (isForbiddenStopTone) {
+                // Âm cuối tắc (-c, -ch, -p, -t, -k) không nhận dấu huyền/hỏi/ngã:
+                // Trả lại ký tự phím dấu thô ở cuối từ (vd: được + f -> đượcf)
+                val rejectedKey = when (tone) {
+                    Tone.GRAVE -> 'f'
+                    Tone.HOOK -> 'r'
+                    Tone.TILDE -> 'x'
+                    else -> null
+                }
+                if (rejectedKey != null && result.lastOrNull()?.lowercaseChar() != rejectedKey) {
+                    result.add(rejectedKey)
+                }
+            } else {
+                applyTone(result, tone, modernOrthography)
+            }
         }
-        return result.joinToString("")
+        hotPathBuilder.setLength(0)
+        for (c in result) hotPathBuilder.append(c)
+        return hotPathBuilder.toString()
     }
 
     // ==================== QUY TẮC ĐẶT DẤU CHUẨN TIẾNG VIỆT ====================
@@ -696,7 +789,60 @@ class VietnameseEngine {
         return sb.toString()
     }
 
+    private val learnedEnglishWhitelist = mutableSetOf<String>()
+    private val habitCancelCounts = mutableMapOf<String, Int>()
+    private var englishMomentumCount = 0
+
+    fun recordEnglishHabit(rawWord: String) {
+        val key = rawWord.lowercase()
+        if (key.length < 2) return
+        val count = (habitCancelCounts[key] ?: 0) + 1
+        habitCancelCounts[key] = count
+        if (count >= 3) {
+            learnedEnglishWhitelist.add(key)
+        }
+    }
+
+    fun recordCommittedWord(word: String, wasEnglish: Boolean) {
+        if (wasEnglish) {
+            englishMomentumCount = (englishMomentumCount + 1).coerceAtMost(5)
+        } else if (word.any { it.code > 127 }) {
+            englishMomentumCount = 0
+        }
+    }
+
+    fun isInEnglishMomentum(): Boolean = englishMomentumCount >= 2
+
     companion object {
+        const val MAX_WORD_RING_SIZE = 8
+
+        private fun hasValidVietnameseOnsetVowel(lowerRaw: String): Boolean {
+            if (lowerRaw.length < 2) return true
+            return when {
+                lowerRaw.startsWith("ngh") -> lowerRaw.length < 4 || lowerRaw[3] in "ei"
+                lowerRaw.startsWith("gh") -> lowerRaw.length < 3 || lowerRaw[2] in "ei"
+                lowerRaw.startsWith("ng") -> lowerRaw.length < 3 || lowerRaw[2] !in "ei"
+                lowerRaw.startsWith("ch") -> true
+                lowerRaw.startsWith("c") -> lowerRaw[1] !in "eiy"
+                lowerRaw.startsWith("g") -> lowerRaw[1] != 'e'
+                else -> true
+            }
+        }
+
+        private fun hasStopCoda(chars: List<Char>): Boolean {
+            val lastVowelIdx = chars.indexOfLast { isVietnameseVowel(it) }
+            if (lastVowelIdx < 0 || lastVowelIdx >= chars.lastIndex) return false
+            val coda = chars.subList(lastVowelIdx + 1, chars.size)
+                .joinToString("") { it.lowercaseChar().toString() }
+            return coda == "c" || coda == "ch" || coda == "p" || coda == "t" || coda == "k"
+        }
+
+        private val VIETNAMESE_COLLISION_EXCEPTIONS = setOf(
+            "this", "these", "there", "those", "most", "must", "chaos",
+            "its", "boss", "less", "reset", "has", "his", "bus", "her",
+            "see", "can", "man", "son", "con", "max", "mix", "sex", "six", "var"
+        )
+
         private val ENGLISH_AUTO_RESTORE_WORDS = setOf(
             "text", "next", "flex", "fix", "box", "mix", "six", "tax", "wax", "fox", "ox", "ex",
             "more", "does", "life", "care", "user", "users", "test", "tests", "rest", "best", "fast",

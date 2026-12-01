@@ -1,0 +1,86 @@
+package com.vnchflex.vietkeyboard.engine
+
+import java.io.Closeable
+
+class NativeVnchKey : Closeable {
+    private var handle: Long = nativeCreate()
+    private val commitHolder = arrayOfNulls<String>(1)
+
+    data class KeyResult(
+        val consumed: Boolean,
+        val backspaces: Int,
+        val commitText: String,
+        val autoRestored: Boolean
+    )
+
+    fun processKey(ch: Char, timestampMs: Double = System.currentTimeMillis().toDouble()): KeyResult {
+        if (handle == 0L) return KeyResult(false, 0, ch.toString(), false)
+        commitHolder[0] = ""
+        val meta = nativeProcessKey(handle, ch.code, timestampMs, commitHolder)
+        return KeyResult(
+            consumed = meta[0] != 0,
+            backspaces = meta[1],
+            commitText = commitHolder[0].orEmpty(),
+            autoRestored = meta[2] != 0
+        )
+    }
+
+    fun handleBackspace(): Boolean = handle != 0L && nativeHandleBackspace(handle)
+
+    fun currentWord(): String = if (handle != 0L) nativeGetCurrentWord(handle).orEmpty() else ""
+
+    fun reset() {
+        if (handle != 0L) nativeReset(handle)
+    }
+
+    fun setOptions(
+        modernOrthography: Boolean,
+        quickTelex: Boolean,
+        quickEndConsonant: Boolean,
+        autoRestoreEnglish: Boolean
+    ) {
+        if (handle != 0L) {
+            nativeSetOptions(handle, modernOrthography, quickTelex, quickEndConsonant, autoRestoreEnglish)
+        }
+    }
+
+    fun setWhitelist(words: Set<String>) {
+        if (handle != 0L) {
+            nativeSetWhitelist(handle, words.toTypedArray())
+        }
+    }
+
+    override fun close() {
+        if (handle != 0L) {
+            nativeDestroy(handle)
+            handle = 0L
+        }
+    }
+
+    companion object {
+        val isAvailable: Boolean = runCatching {
+            System.loadLibrary("vnchkey_jni")
+            true
+        }.getOrDefault(false)
+
+        @JvmStatic private external fun nativeCreate(): Long
+        @JvmStatic private external fun nativeDestroy(ptr: Long)
+        @JvmStatic private external fun nativeReset(ptr: Long)
+        @JvmStatic private external fun nativeSetOptions(
+            ptr: Long,
+            modernOrthography: Boolean,
+            quickTelex: Boolean,
+            quickEndConsonant: Boolean,
+            autoRestoreEnglish: Boolean
+        )
+        @JvmStatic private external fun nativeSetWhitelist(ptr: Long, words: Array<String>)
+        @JvmStatic private external fun nativeProcessKey(
+            ptr: Long,
+            codePoint: Int,
+            timestampMs: Double,
+            outCommitHolder: Array<String?>
+        ): IntArray
+        @JvmStatic private external fun nativeHandleBackspace(ptr: Long): Boolean
+        @JvmStatic private external fun nativeGetCurrentWord(ptr: Long): String?
+    }
+}

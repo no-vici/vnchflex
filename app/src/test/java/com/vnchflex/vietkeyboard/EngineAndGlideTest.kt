@@ -198,4 +198,88 @@ class EngineAndGlideTest {
         assertTrue(!engine.isComposing)
         assertEquals(0, rec.calls.size)
     }
+
+    @Test
+    fun vnchKeyParityStopCodaCollisionAndDiacriticSwap() {
+        val engine = VietnameseEngine().apply {
+            autoRestoreEnglish = true
+        }
+
+        // 1. Luật chặn âm cuối tắc (-c, -ch, -p, -t, -k) với thanh Huyền/Hỏi/Ngã
+        assertEquals("duocf", engine.transformTelex("duocf".toList()))
+        assertEquals("dươcf", engine.transformTelex("duowcf".toList()))
+        assertEquals("bacr", engine.transformTelex("bacr".toList()))
+
+        // 2. Bảo vệ từ tiếng Việt va chạm khỏi auto-restore tiếng Anh
+        assertEquals("thí", engine.transformTelex("this".toList()))
+        assertEquals("thế", engine.transformTelex("thees".toList()))
+        assertEquals("thể", engine.transformTelex("theer".toList()))
+
+        // 3. Hoán đổi dấu phụ bảo toàn thanh điệu (â <-> ă, ô <-> ơ)
+        assertEquals("ắm", engine.transformTelex("aamsw".toList()))
+        assertEquals("bớn", engine.transformTelex("boonsw".toList()))
+        assertEquals("tất", engine.transformTelex("tatsa".toList()))
+        assertEquals("hộp", engine.transformTelex("hopjo".toList()))
+
+        // 4. Luật ghép phụ âm đầu tiếng Việt (chặn center, general, get)
+        assertEquals("center", engine.transformTelex("center".toList()))
+        assertEquals("general", engine.transformTelex("general".toList()))
+        assertEquals("get", engine.transformTelex("get".toList()))
+
+        // 5. HabitLearner & Sentence Momentum
+        repeat(3) { engine.recordEnglishHabit("customs") }
+        assertEquals("customs", engine.transformTelex("customs".toList()))
+
+        engine.recordCommittedWord("hello", wasEnglish = true)
+        engine.recordCommittedWord("world", wasEnglish = true)
+        assertTrue(engine.isInEnglishMomentum())
+        engine.recordCommittedWord("chào", wasEnglish = false)
+        assertTrue(!engine.isInEnglishMomentum())
+
+        // 6. Bộ ba ngoại lệ vần uơ (thuở, quởn/quơ, huơ)
+        assertEquals("thuở", engine.transformTelex("thuowr".toList()))
+        assertEquals("quơ", engine.transformTelex("quow".toList()))
+        assertEquals("quởn", engine.transformTelex("quownr".toList()))
+        assertEquals("huơ", engine.transformTelex("huow".toList()))
+
+        // 7. MacroEngine 2-step undo state machine + suppressed_macro
+        val macroEngine = com.vnchflex.vietkeyboard.macro.MacroEngine(
+            listOf(com.vnchflex.vietkeyboard.macro.Macro("hn", "Hà Nội", enabled = true))
+        )
+        val rec = RecordingInputConnection()
+        assertTrue(macroEngine.tryExpand(rec.ic, ' ', beforeCursor = "hn"))
+        assertEquals(
+            com.vnchflex.vietkeyboard.macro.MacroEngine.UndoState.EXPANDED,
+            macroEngine.undoState
+        )
+        macroEngine.markTriggerDeleted()
+        assertEquals(
+            com.vnchflex.vietkeyboard.macro.MacroEngine.UndoState.TRIGGER_DELETED,
+            macroEngine.undoState
+        )
+        macroEngine.markSuppressed("hn")
+        assertTrue(!macroEngine.tryExpand(rec.ic, ' ', beforeCursor = "hn"))
+        assertTrue(macroEngine.tryExpand(rec.ic, ' ', beforeCursor = "hn"))
+
+        // 8. Ring 8 từ & rehydrateFromRing để sửa dấu
+        val ringEngine = VietnameseEngine()
+        val ringRec = RecordingInputConnection()
+        val words = listOf("mootj", "hai", "ba", "boons", "nawm", "saus", "bayr", "tams", "chisn", "muowif")
+        for (w in words) {
+            w.forEach { ringEngine.onChar(it, ringRec.ic) }
+            ringEngine.commit(ringRec.ic, " ")
+        }
+        val ring = ringEngine.ringSnapshot()
+        assertEquals(VietnameseEngine.MAX_WORD_RING_SIZE, ring.size)
+        assertEquals("ba", ring.first().rendered)
+        assertEquals("mười", ring.last().rendered)
+        assertTrue(ringEngine.isWordInRing("bốn"))
+        assertTrue(!ringEngine.isWordInRing("một"))
+
+        // Rehydrate từ "bốn" trong ring và nhấn 'w' để đổi thành "bớn"
+        assertTrue(ringEngine.rehydrateFromRing("bốn", ringRec.ic))
+        assertEquals("bốn", ringEngine.composingText)
+        ringEngine.onChar('w', ringRec.ic)
+        assertEquals("bớn", ringEngine.composingText)
+    }
 }
