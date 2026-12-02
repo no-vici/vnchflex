@@ -200,14 +200,6 @@ class VietnameseEngine {
             // Chế độ không dùng composing span: chữ đã được ghi trực tiếp vào editor.
             ""
         }
-        if (finalStr.isNotEmpty() || suffix.isNotEmpty()) {
-            ic.beginBatchEdit()
-            try {
-                ic.commitText(finalStr + suffix, 1)
-            } finally {
-                ic.endBatchEdit()
-            }
-        }
         if (renderedOutput.isNotEmpty() && rawChars.isNotEmpty()) {
             pushToRing(rawChars.joinToString(""), renderedOutput)
         }
@@ -216,6 +208,14 @@ class VietnameseEngine {
         rawChars.clear()
         renderedOutput = ""
         nativeEngine?.reset()
+        if (finalStr.isNotEmpty() || suffix.isNotEmpty()) {
+            ic.beginBatchEdit()
+            try {
+                ic.commitText(finalStr + suffix, 1)
+            } finally {
+                ic.endBatchEdit()
+            }
+        }
     }
 
     fun reset(ic: InputConnection? = null) {

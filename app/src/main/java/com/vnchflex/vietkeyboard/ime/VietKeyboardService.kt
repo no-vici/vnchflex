@@ -96,6 +96,7 @@ class VietKeyboardService : InputMethodService() {
     private var vibrator: android.os.Vibrator? = null
     private val popupHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var pendingSpaceRehydrateRunnable: Runnable? = null
+    private var isHandlingSelectionUpdate = false
     private val macroPrefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         popupHandler.post {
             runCatching {
@@ -2022,30 +2023,36 @@ class VietKeyboardService : InputMethodService() {
         candidatesStart: Int, candidatesEnd: Int
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
-        val isSelected = newSelStart >= 0 && newSelEnd >= 0 && newSelStart != newSelEnd
-        if (isSelected != hasTextSelection) {
-            updateSelectionToolbarState(isSelected)
-        }
-        if (oldSelStart == newSelStart && oldSelEnd == newSelEnd) return
-        if (System.currentTimeMillis() - lastOwnIcEditMs < 200L) return
-        val ic = currentInputConnection
-        if (newSelStart != newSelEnd) {
+        if (isHandlingSelectionUpdate) return
+        isHandlingSelectionUpdate = true
+        try {
+            val isSelected = newSelStart >= 0 && newSelEnd >= 0 && newSelStart != newSelEnd
+            if (isSelected != hasTextSelection) {
+                updateSelectionToolbarState(isSelected)
+            }
+            if (oldSelStart == newSelStart && oldSelEnd == newSelEnd) return
+            if (System.currentTimeMillis() - lastOwnIcEditMs < 200L) return
+            val ic = currentInputConnection
+            if (newSelStart != newSelEnd) {
+                if (vnEngine.isComposing) {
+                    if (ic != null) vnEngine.commit(ic) else vnEngine.reset()
+                } else {
+                    vnEngine.reset()
+                }
+                enComposing.clear()
+                currentTokenBuffer.clear()
+                updateSuggestions("")
+                return
+            }
             if (vnEngine.isComposing) {
                 if (ic != null) vnEngine.commit(ic) else vnEngine.reset()
-            } else {
-                vnEngine.reset()
             }
             enComposing.clear()
             currentTokenBuffer.clear()
+            syncContextFromEditor()
             updateSuggestions("")
-            return
+        } finally {
+            isHandlingSelectionUpdate = false
         }
-        if (vnEngine.isComposing) {
-            if (ic != null) vnEngine.commit(ic) else vnEngine.reset()
-        }
-        enComposing.clear()
-        currentTokenBuffer.clear()
-        syncContextFromEditor()
-        updateSuggestions("")
     }
 }
