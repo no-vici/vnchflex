@@ -307,5 +307,15 @@ class EngineAndGlideTest {
         assertEquals("hòa", gboardEngine.composingText)
         gboardEngine.onChar('s', gboardRec.ic)
         assertEquals("hóa", gboardEngine.composingText)
+
+        // 11. hôngf -> Backspace -> f -> hồng
+        val hongEngine = VietnameseEngine()
+        val hongRec = RecordingInputConnection()
+        "hoongff".forEach { hongEngine.onChar(it, hongRec.ic) }
+        assertEquals("hôngf", hongEngine.composingText)
+        assertTrue(hongEngine.onBackspace(hongRec.ic))
+        assertEquals("hông", hongEngine.composingText)
+        hongEngine.onChar('f', hongRec.ic)
+        assertEquals("hồng", hongEngine.composingText)
     }
 }

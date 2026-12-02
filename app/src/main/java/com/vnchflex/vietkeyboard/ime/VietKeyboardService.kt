@@ -1136,11 +1136,10 @@ class VietKeyboardService : InputMethodService() {
         var movedBySetSelection = false
         if (cachedSelEnd >= 0) {
             val extracted = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)
+            val liveEnd = if (extracted != null && extracted.selectionEnd >= 0) extracted.selectionEnd else cachedSelEnd
             val maxLen = extracted?.text?.length ?: Int.MAX_VALUE
-            val targetPos = (cachedSelEnd + steps).coerceIn(0, maxLen)
-            if (targetPos != cachedSelEnd && ic.setSelection(targetPos, targetPos)) {
-                cachedSelStart = targetPos
-                cachedSelEnd = targetPos
+            val targetPos = (liveEnd + steps).coerceIn(0, maxLen)
+            if (targetPos != liveEnd && ic.setSelection(targetPos, targetPos)) {
                 movedBySetSelection = true
             }
         }
