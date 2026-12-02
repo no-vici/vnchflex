@@ -908,7 +908,7 @@ class SettingsActivity : AppCompatActivity() {
                         list.add(0, Macro(sc, exp))
                         macroStore.save(list)
                         Toast.makeText(this, "Đã lưu phím tắt: $sc → $exp", Toast.LENGTH_SHORT).show()
-                        navigateTo(Screen.MACRO_EDITOR)
+                        container.post { navigateTo(Screen.MACRO_EDITOR) }
                     }
                 }
             }
@@ -918,7 +918,7 @@ class SettingsActivity : AppCompatActivity() {
             builder.setNeutralButton("Xóa") { _, _ ->
                 val list = macroStore.load().filterNot { it.shortcut.equals(existing.shortcut, ignoreCase = true) }
                 macroStore.save(list)
-                navigateTo(Screen.MACRO_EDITOR)
+                container.post { navigateTo(Screen.MACRO_EDITOR) }
             }
         }
         builder.show()
