@@ -2056,7 +2056,7 @@ class VietKeyboardService : InputMethodService() {
                 updateSelectionToolbarState(isSelected)
             }
             if (oldSelStart == newSelStart && oldSelEnd == newSelEnd) return
-            if (System.currentTimeMillis() - lastOwnIcEditMs < 200L) return
+            if (System.currentTimeMillis() - lastOwnIcEditMs < 350L) return
             val ic = currentInputConnection
             if (newSelStart != newSelEnd) {
                 if (vnEngine.isComposing) {
