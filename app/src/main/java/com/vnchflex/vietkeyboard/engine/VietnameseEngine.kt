@@ -48,17 +48,20 @@ class VietnameseEngine {
     fun close() {
         nativeEngine?.close()
     }
-    /** Dùng composing span (gạch chân). Tắt cho app có vấn đề lag/underline như Telegram. */
-    var useComposingSpan: Boolean = true
+    /** Dùng composing span (gạch chân). Mặc định tắt để gõ không gạch chân như Gboard. */
+    var useComposingSpan: Boolean = false
+    /** Cho phép rehydrate từ cũ khi Backspace / vuốt Space (tắt cho app ngân hàng / Telegram). */
+    var allowRehydrate: Boolean = true
     var stripAccentsOnCommit: Boolean = false
 
     private fun editorTextFor(raw: String): String =
         if (stripAccentsOnCommit) DiacriticUtils.strip(raw) else raw
 
-    /** Tắt composing span (dùng deleteSurroundingText + commitText) cho Telegram và app ngân hàng */
+    /** Tắt rehydrate cho Telegram và app ngân hàng */
     fun configureForTargetPackage(packageName: String?, customPackages: Set<String>) {
         val pkg = packageName.orEmpty()
-        useComposingSpan = pkg.isEmpty() || (
+        useComposingSpan = false
+        allowRehydrate = pkg.isEmpty() || (
             !customPackages.any { it.equals(pkg, ignoreCase = true) } &&
             !pkg.contains("bank", ignoreCase = true) &&
             !pkg.contains("ipay", ignoreCase = true)
@@ -265,7 +268,7 @@ class VietnameseEngine {
         beforeLen: Int = word.length,
         afterLen: Int = 0
     ): Boolean {
-        if (word.isEmpty() || !useComposingSpan) return false
+        if (word.isEmpty() || !allowRehydrate) return false
         val entry = wordRing.lastOrNull { it.rendered == word }
         val keys = entry?.rawKeys ?: rawKeysFor(word)
         rawChars.clear()
@@ -277,12 +280,22 @@ class VietnameseEngine {
             word
         }
         if (ic != null) {
-            ic.beginBatchEdit()
-            try {
-                ic.deleteSurroundingText(beforeLen, afterLen)
-                ic.setComposingText(word, 1)
-            } finally {
-                ic.endBatchEdit()
+            if (useComposingSpan) {
+                ic.beginBatchEdit()
+                try {
+                    ic.deleteSurroundingText(beforeLen, afterLen)
+                    ic.setComposingText(word, 1)
+                } finally {
+                    ic.endBatchEdit()
+                }
+            } else if (afterLen > 0) {
+                ic.beginBatchEdit()
+                try {
+                    ic.deleteSurroundingText(beforeLen, afterLen)
+                    ic.commitText(word, 1)
+                } finally {
+                    ic.endBatchEdit()
+                }
             }
         }
         return true

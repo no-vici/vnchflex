@@ -1104,7 +1104,7 @@ class VietKeyboardService : InputMethodService() {
         }
 
         // 3. Delete 1 char; if we land on a word, rehydrate it as composing in one batch
-        if (!backspaceRepeating && mode == Mode.LETTERS && isVietnameseMode && vnEngine.useComposingSpan) {
+        if (!backspaceRepeating && mode == Mode.LETTERS && isVietnameseMode && vnEngine.allowRehydrate) {
             val before = ic.getTextBeforeCursor(33, 0)?.toString().orEmpty()
             if (before.isNotEmpty()) {
                 val afterDel = before.dropLast(1)
@@ -1134,7 +1134,7 @@ class VietKeyboardService : InputMethodService() {
         ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
         ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
 
-        if (isVietnameseMode && vnEngine.useComposingSpan) {
+        if (isVietnameseMode && vnEngine.allowRehydrate) {
             pendingSpaceRehydrateRunnable?.let { popupHandler.removeCallbacks(it) }
             val runnable = Runnable {
                 val activeIc = currentInputConnection ?: return@Runnable

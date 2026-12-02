@@ -134,7 +134,10 @@ class EngineAndGlideTest {
         for ((toneKey, expected) in tones) {
             for (punct in listOf("!", "?")) {
                 val rec = RecordingInputConnection()
-                val engine = VietnameseEngine().apply { modernOrthography = false }
+                val engine = VietnameseEngine().apply {
+                    modernOrthography = false
+                    useComposingSpan = true
+                }
                 "hoa$toneKey".forEach { engine.onChar(it, rec.ic) }
                 assertEquals(expected, engine.composingText)
 
@@ -291,5 +294,18 @@ class EngineAndGlideTest {
         assertTrue(VietnameseEngine.isValidElongatedVietnameseWord("ừaaa"))
         assertTrue(VietnameseEngine.isValidElongatedVietnameseWord("trờiiii"))
         assertTrue(!VietnameseEngine.isValidElongatedVietnameseWord("aaaaa"))
+
+        // 10. Non-composing mặc định (không gạch chân như Gboard) nhưng vẫn rehydrate được
+        val gboardEngine = VietnameseEngine()
+        val gboardRec = RecordingInputConnection()
+        assertTrue(!gboardEngine.useComposingSpan)
+        assertTrue(gboardEngine.allowRehydrate)
+        "hoaf".forEach { gboardEngine.onChar(it, gboardRec.ic) }
+        assertEquals(0, gboardRec.calls.count { it.first == "setComposingText" })
+        gboardEngine.commit(gboardRec.ic, " ")
+        assertTrue(gboardEngine.rehydrateFromRing("hòa", gboardRec.ic))
+        assertEquals("hòa", gboardEngine.composingText)
+        gboardEngine.onChar('s', gboardRec.ic)
+        assertEquals("hóa", gboardEngine.composingText)
     }
 }
