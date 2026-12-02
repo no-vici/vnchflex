@@ -707,7 +707,7 @@ class VietKeyboardService : InputMethodService() {
         val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedWord
         val composingLen = if (isVietnameseMode) finishedWord.length else 0
         if (tokenForMacro.isEmpty()) return false
-        if (!macroEngine.tryExpand(ic, c, beforeCursor = tokenForMacro, composingLength = composingLen)) {
+        if (!macroEngine.tryExpand(ic, c, beforeCursor = tokenForMacro, composingLength = composingLen, displayToken = finishedWord)) {
             return false
         }
         currentTokenBuffer.clear()
@@ -852,7 +852,7 @@ class VietKeyboardService : InputMethodService() {
                 if (finishedEn.isNotEmpty()) {
                     recordCommittedWord(finishedEn)
                 }
-                if (prefs.macroEnabled && tokenForMacro.isNotEmpty() && macroEngine.tryExpand(ic, c, beforeCursor = tokenForMacro)) {
+                if (prefs.macroEnabled && tokenForMacro.isNotEmpty() && macroEngine.tryExpand(ic, c, beforeCursor = tokenForMacro, displayToken = vnEngine.composingText)) {
                     justExpandedMacroWithSpace = (c == ' ')
                     trackCommittedChar(c)
                     updateAutoCapitalization()
@@ -885,7 +885,7 @@ class VietKeyboardService : InputMethodService() {
             val composingLen = finishedWord.length
             currentTokenBuffer.clear()
             if (prefs.macroEnabled && tokenForMacro.isNotEmpty() &&
-                macroEngine.tryExpand(ic, c, beforeCursor = tokenForMacro, composingLength = composingLen)
+                macroEngine.tryExpand(ic, c, beforeCursor = tokenForMacro, composingLength = composingLen, displayToken = finishedWord)
             ) {
                 if (finishedWord.isNotEmpty()) recordCommittedWord(finishedWord)
                 vnEngine.reset() // composing span cleared by tryExpand

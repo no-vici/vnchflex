@@ -50,38 +50,50 @@ class MacroEngine(initialMacros: List<Macro> = emptyList()) {
         ic: InputConnection,
         trigger: Char,
         beforeCursor: String? = null,
-        composingLength: Int = 0
+        composingLength: Int = 0,
+        displayToken: String? = null
     ): Boolean {
         if (isTechnicalDelimiter(trigger) || trigger in "([{<") return false
 
         val before = beforeCursor ?: ic.getTextBeforeCursor(MAX_LOOKBACK, 0)?.toString() ?: return false
-        val token = before.takeLastWhile { !it.isWhitespace() && !isTechnicalDelimiter(it) }
-        if (token.isEmpty()) return false
+        val rawToken = before.takeLastWhile { !it.isWhitespace() && !isTechnicalDelimiter(it) }
+        val cleanDisplay = displayToken?.takeLastWhile { !it.isWhitespace() && !isTechnicalDelimiter(it) }.orEmpty()
+        if (rawToken.isEmpty() && cleanDisplay.isEmpty()) return false
 
-        val charBeforeTokenIdx = before.length - token.length - 1
+        val charBeforeTokenIdx = before.length - rawToken.length - 1
         if (charBeforeTokenIdx >= 0 && isTechnicalDelimiter(before[charBeforeTokenIdx])) {
             return false
         }
 
-        if (suppressedToken != null && suppressedToken.equals(token, ignoreCase = true)) {
+        val matchedToken = when {
+            cleanDisplay.isNotEmpty() && findMacro(cleanDisplay) != null -> cleanDisplay
+            rawToken.isNotEmpty() && findMacro(rawToken) != null -> rawToken
+            else -> return false
+        }
+
+        if (suppressedToken != null &&
+            (suppressedToken.equals(matchedToken, ignoreCase = true) ||
+                suppressedToken.equals(rawToken, ignoreCase = true))
+        ) {
             suppressedToken = null
             return false
         }
         suppressedToken = null
 
-        val macro = findMacro(token) ?: return false
-        val expanded = adaptCase(token, resolveVariables(macro.expansion))
+        val macro = findMacro(matchedToken) ?: return false
+        val expanded = adaptCase(matchedToken, resolveVariables(macro.expansion))
         val expandedWithTrigger = expanded + trigger
+        val actualDeleteLen = if (cleanDisplay.isNotEmpty()) cleanDisplay.length else rawToken.length
 
         ic.beginBatchEdit()
         try {
             if (composingLength > 0) {
                 ic.finishComposingText()
             }
-            val deleted = ic.deleteSurroundingText(token.length, 0)
+            val deleted = ic.deleteSurroundingText(actualDeleteLen, 0)
             if (!deleted) return false
             ic.commitText(expandedWithTrigger, 1)
-            lastExpansion = (token + trigger) to expandedWithTrigger
+            lastExpansion = (matchedToken + trigger) to expandedWithTrigger
             undoState = UndoState.EXPANDED
         } finally {
             ic.endBatchEdit()
