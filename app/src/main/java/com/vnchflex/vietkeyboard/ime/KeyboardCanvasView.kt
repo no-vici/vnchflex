@@ -149,10 +149,12 @@ class KeyboardCanvasView @JvmOverloads constructor(
 
     // Backspace repeat state
     private var backspaceRepeating = false
+    private var didBackspaceRepeat = false
     private var backspaceGestureWords = 0
     private val backspaceRepeatRunnable = object : Runnable {
         override fun run() {
             if (!backspaceRepeating) return
+            didBackspaceRepeat = true
             onBackspaceDown?.invoke()
             handler.postDelayed(this, 50L)
         }
@@ -712,6 +714,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
             }
             KeyRole.BACKSPACE -> {
                 backspaceGestureWords = 0
+                didBackspaceRepeat = false
                 onBackspaceDown?.invoke()
                 backspaceRepeating = true
                 handler.removeCallbacks(backspaceRepeatRunnable)
@@ -857,9 +860,10 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 onBackspaceGestureFinish?.invoke(backspaceGestureWords, false)
                 backspaceGestureWords = 0
             } else {
-                val wasRepeating = backspaceRepeating
+                val didRepeat = didBackspaceRepeat
                 stopBackspaceRepeat()
-                if (wasRepeating) onBackspaceRepeatEnd?.invoke()
+                didBackspaceRepeat = false
+                if (didRepeat) onBackspaceRepeatEnd?.invoke()
             }
             return
         }
