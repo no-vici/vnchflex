@@ -61,8 +61,10 @@ class NativeVnchKey : Closeable {
     }
 
     companion object {
-        // Tạm tắt bản .so để kiểm chứng toàn bộ luồng gõ & thêm macro bằng Kotlin engine thuần
-        val isAvailable: Boolean = false
+        val isAvailable: Boolean = runCatching {
+            System.loadLibrary("vnchkey_jni")
+            true
+        }.getOrDefault(false)
 
         @JvmStatic private external fun nativeCreate(): Long
         @JvmStatic private external fun nativeDestroy(ptr: Long)
