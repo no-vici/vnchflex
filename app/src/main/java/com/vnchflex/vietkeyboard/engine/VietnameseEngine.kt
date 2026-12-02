@@ -138,9 +138,14 @@ class VietnameseEngine {
             val handled = native.handleBackspace()
             val afterNative = if (handled) native.currentWord() else ""
             if (handled && afterNative.isNotEmpty()) {
-                renderedOutput = afterNative
+                val keys = rawKeysFor(afterNative)
+                renderedOutput = if (prevText.lastOrNull()?.lowercaseChar()?.let { it in "sfrxj" } == true) {
+                    native.replayKeys(keys).ifEmpty { afterNative }
+                } else {
+                    afterNative
+                }
                 rawChars.clear()
-                rawChars.addAll(rawKeysFor(renderedOutput).toList())
+                rawChars.addAll(keys.toList())
                 if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
                 return true
             }
