@@ -96,6 +96,11 @@ class VietKeyboardService : InputMethodService() {
     private var vibrator: android.os.Vibrator? = null
     private val popupHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var pendingSpaceRehydrateRunnable: Runnable? = null
+    private val macroPrefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        if (::macroStore.isInitialized && ::macroEngine.isInitialized) {
+            macroEngine.update(macroStore.load())
+        }
+    }
     private var pendingPopupAnchor: View? = null
     private var pendingPopupLabel: String = ""
     private val showPopupRunnable = Runnable {
@@ -124,6 +129,8 @@ class VietKeyboardService : InputMethodService() {
         vnEngine = VietnameseEngine()
         macroStore = MacroStore(this)
         macroEngine = MacroEngine(macroStore.load())
+        getSharedPreferences("viet_keyboard_macros", Context.MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(macroPrefsListener)
         suggestionEngine = SuggestionEngine(this)
         onnxCorrector = com.vnchflex.vietkeyboard.engine.OnnxVietnameseCorrector(this).also { it.initAsync() }
         GlideDecoder.initNeuralAsync(this)
@@ -135,6 +142,8 @@ class VietKeyboardService : InputMethodService() {
     }
 
     override fun onDestroy() {
+        getSharedPreferences("viet_keyboard_macros", Context.MODE_PRIVATE)
+            .unregisterOnSharedPreferenceChangeListener(macroPrefsListener)
         clipboardManager?.removePrimaryClipChangedListener(clipChangedListener)
         if (::onnxCorrector.isInitialized) onnxCorrector.close()
         vnEngine.close()

@@ -27,7 +27,7 @@ class MacroStore(context: Context) {
         val raw = serialize(macros)
         lastRaw = raw
         cache = macros.toList()
-        prefs.edit().putString(KEY_MACROS, raw).apply()
+        prefs.edit().putString(KEY_MACROS, raw).commit()
     }
 
     fun resetToDefaults(): List<Macro> {

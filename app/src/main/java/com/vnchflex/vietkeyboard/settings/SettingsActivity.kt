@@ -892,15 +892,24 @@ class SettingsActivity : AppCompatActivity() {
             .setPositiveButton("Lưu") { _, _ ->
                 val sc = etShortcut.text.toString().trim().lowercase()
                 val exp = etExpansion.text.toString().trim()
-                if (sc.isNotEmpty() && exp.isNotEmpty()) {
-                    val list = macroStore.load().toMutableList()
-                    if (existing != null) {
-                        list.removeAll { it.shortcut.equals(existing.shortcut, ignoreCase = true) }
+                when {
+                    sc.isEmpty() || exp.isEmpty() -> {
+                        Toast.makeText(this, "Vui lòng nhập đủ từ viết tắt và cụm từ thay thế", Toast.LENGTH_SHORT).show()
                     }
-                    list.removeAll { it.shortcut.equals(sc, ignoreCase = true) }
-                    list.add(0, Macro(sc, exp))
-                    macroStore.save(list)
-                    navigateTo(Screen.MACRO_EDITOR)
+                    sc.any { it.isWhitespace() } -> {
+                        Toast.makeText(this, "Từ viết tắt không được chứa khoảng trắng", Toast.LENGTH_SHORT).show()
+                    }
+                    else -> {
+                        val list = macroStore.load().toMutableList()
+                        if (existing != null) {
+                            list.removeAll { it.shortcut.equals(existing.shortcut, ignoreCase = true) }
+                        }
+                        list.removeAll { it.shortcut.equals(sc, ignoreCase = true) }
+                        list.add(0, Macro(sc, exp))
+                        macroStore.save(list)
+                        Toast.makeText(this, "Đã lưu phím tắt: $sc → $exp", Toast.LENGTH_SHORT).show()
+                        navigateTo(Screen.MACRO_EDITOR)
+                    }
                 }
             }
             .setNegativeButton("Hủy", null)
