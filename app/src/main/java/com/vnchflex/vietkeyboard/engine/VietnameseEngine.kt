@@ -289,25 +289,7 @@ class VietnameseEngine {
     }
 
     fun rehydrateWord(word: String, ic: InputConnection? = null) {
-        if (word.isEmpty() || !useComposingSpan) return
-        val keys = rawKeysFor(word)
-        rawChars.clear()
-        rawChars.addAll(keys.toList())
-        val native = nativeEngine
-        renderedOutput = if (native != null) {
-            native.replayKeys(keys).ifEmpty { word }
-        } else {
-            word
-        }
-        if (ic != null) {
-            ic.beginBatchEdit()
-            try {
-                ic.deleteSurroundingText(word.length, 0)
-                ic.setComposingText(word, 1)
-            } finally {
-                ic.endBatchEdit()
-            }
-        }
+        rehydrateFromRing(word, ic)
     }
 
     /** Bỏ dấu tự do (kiểu vnchKey): xóa dấu trên từ đang gõ, vùng đang chọn, hoặc từ ngay trước con trỏ. */
