@@ -416,7 +416,15 @@ class VietKeyboardService : InputMethodService() {
             }
         }
         cv.onShiftClick = { onShiftPressed() }
-        cv.onBackspaceDown = { onBackspace() }
+        cv.onBackspaceDown = { isRepeat ->
+            val previous = backspaceRepeating
+            backspaceRepeating = isRepeat
+            try {
+                onBackspace()
+            } finally {
+                backspaceRepeating = previous
+            }
+        }
         cv.onBackspaceRepeatEnd = {
             resyncAfterBackspaceRepeat()
             updateAutoCapitalization()
@@ -985,14 +993,16 @@ class VietKeyboardService : InputMethodService() {
 
     private fun resyncAfterBackspaceRepeat() {
         val ic = currentInputConnection ?: return
-        if (mode != Mode.LETTERS || !isVietnameseMode || !vnEngine.useComposingSpan) {
+        if (mode != Mode.LETTERS || !isVietnameseMode) {
             vnEngine.reset()
             return
         }
         if (vnEngine.isComposing) return
+        if (!vnEngine.useComposingSpan || !vnEngine.allowRehydrate) return
         val before = ic.getTextBeforeCursor(32, 0)?.toString().orEmpty()
         val prevWord = before.takeLastWhile { it.isLetter() }
         if (prevWord.isNotEmpty()) {
+            markOwnIcEdit()
             vnEngine.rehydrateWord(prevWord, ic)
         } else {
             vnEngine.reset()
