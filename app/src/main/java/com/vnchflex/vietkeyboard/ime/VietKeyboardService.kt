@@ -137,6 +137,7 @@ class VietKeyboardService : InputMethodService() {
     override fun onDestroy() {
         clipboardManager?.removePrimaryClipChangedListener(clipChangedListener)
         if (::onnxCorrector.isInitialized) onnxCorrector.close()
+        vnEngine.close()
         GlideDecoder.closeNeural()
         hapticExecutor.shutdownNow()
         learnExecutor.shutdown()
@@ -305,6 +306,7 @@ class VietKeyboardService : InputMethodService() {
         vnEngine.relaxedCoda = prefs.relaxedCoda
         vnEngine.southernDialectAndGenZ = prefs.southernDialectAndGenZ
         vnEngine.userWhitelist = prefs.englishWhitelist
+        vnEngine.syncNativeOptions()
         if (::suggestionEngine.isInitialized) {
             suggestionEngine.modernOrthography = prefs.modernOrthography
         }

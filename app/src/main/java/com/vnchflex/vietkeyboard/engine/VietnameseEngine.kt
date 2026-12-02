@@ -36,6 +36,18 @@ class VietnameseEngine {
     var autoRestoreEnglish: Boolean = true
     /** Danh sách từ ngoại lệ do người dùng thêm để giữ nguyên raw text */
     var userWhitelist: Set<String> = emptySet()
+        set(value) {
+            field = value
+            nativeEngine?.setWhitelist(value)
+        }
+
+    fun syncNativeOptions() {
+        nativeEngine?.setOptions(modernOrthography, quickTelex, false, autoRestoreEnglish)
+    }
+
+    fun close() {
+        nativeEngine?.close()
+    }
     /** Dùng composing span (gạch chân). Tắt cho app có vấn đề lag/underline như Telegram. */
     var useComposingSpan: Boolean = true
     var stripAccentsOnCommit: Boolean = false
@@ -75,13 +87,15 @@ class VietnameseEngine {
             rawChars.add(input)
             val native = nativeEngine
             if (native != null) {
-                native.setOptions(modernOrthography, quickTelex, false, autoRestoreEnglish)
                 val res = native.processKey(input)
-                if (res.consumed) {
-                    renderedOutput = native.currentWord().ifEmpty { res.commitText }
-                    if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
-                    return true
+                val curWord = native.currentWord()
+                renderedOutput = when {
+                    curWord.isNotEmpty() -> curWord
+                    res.commitText.isNotEmpty() -> res.commitText
+                    else -> rawChars.joinToString("")
                 }
+                if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
+                return true
             }
             renderedOutput = transformTelex(rawChars)
             if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
@@ -102,20 +116,36 @@ class VietnameseEngine {
         renderedOutput = snapRendered
         lastRawSnapshot = null
         lastRenderedSnapshot = null
+        val native = nativeEngine
+        if (native != null) {
+            val replayed = native.replayKeys(snapRaw.joinToString(""))
+            renderedOutput = replayed.ifEmpty { snapRendered }
+        }
         if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
         return true
     }
 
     fun onBackspace(ic: InputConnection?): Boolean {
-        if (rawChars.isEmpty()) return false
+        if (rawChars.isEmpty() && renderedOutput.isEmpty()) return false
         lastRawSnapshot = null
         lastRenderedSnapshot = null
         val prevText = renderedOutput
         val native = nativeEngine
-        if (native != null && native.handleBackspace()) {
-            renderedOutput = native.currentWord()
-            if (renderedOutput.isEmpty()) rawChars.clear()
-            if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
+        if (native != null) {
+            if (native.handleBackspace()) {
+                renderedOutput = native.currentWord()
+                if (renderedOutput.isEmpty()) {
+                    rawChars.clear()
+                } else {
+                    rawChars.clear()
+                    rawChars.addAll(rawKeysFor(renderedOutput).toList())
+                }
+                if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
+                return true
+            }
+            rawChars.clear()
+            renderedOutput = ""
+            if (ic != null) replaceComposingDirect(ic, prevText, "")
             return true
         }
         if (renderedOutput.isNotEmpty()) {
@@ -232,7 +262,12 @@ class VietnameseEngine {
         val keys = entry?.rawKeys ?: rawKeysFor(word)
         rawChars.clear()
         rawChars.addAll(keys.toList())
-        renderedOutput = word
+        val native = nativeEngine
+        renderedOutput = if (native != null) {
+            native.replayKeys(keys).ifEmpty { word }
+        } else {
+            word
+        }
         if (ic != null) {
             ic.beginBatchEdit()
             try {
@@ -247,9 +282,15 @@ class VietnameseEngine {
 
     fun rehydrateWord(word: String, ic: InputConnection? = null) {
         if (word.isEmpty() || !useComposingSpan) return
+        val keys = rawKeysFor(word)
         rawChars.clear()
-        rawChars.addAll(rawKeysFor(word).toList())
-        renderedOutput = word
+        rawChars.addAll(keys.toList())
+        val native = nativeEngine
+        renderedOutput = if (native != null) {
+            native.replayKeys(keys).ifEmpty { word }
+        } else {
+            word
+        }
         if (ic != null) {
             ic.beginBatchEdit()
             try {

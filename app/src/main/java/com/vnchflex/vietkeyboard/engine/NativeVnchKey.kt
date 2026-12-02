@@ -29,6 +29,9 @@ class NativeVnchKey : Closeable {
 
     fun currentWord(): String = if (handle != 0L) nativeGetCurrentWord(handle).orEmpty() else ""
 
+    fun replayKeys(keys: String): String =
+        if (handle != 0L) nativeReplayKeys(handle, keys).orEmpty() else ""
+
     fun reset() {
         if (handle != 0L) nativeReset(handle)
     }
@@ -82,5 +85,6 @@ class NativeVnchKey : Closeable {
         ): IntArray
         @JvmStatic private external fun nativeHandleBackspace(ptr: Long): Boolean
         @JvmStatic private external fun nativeGetCurrentWord(ptr: Long): String?
+        @JvmStatic private external fun nativeReplayKeys(ptr: Long, keys: String): String?
     }
 }
