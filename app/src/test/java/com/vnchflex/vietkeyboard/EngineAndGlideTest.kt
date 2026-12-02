@@ -308,14 +308,23 @@ class EngineAndGlideTest {
         gboardEngine.onChar('s', gboardRec.ic)
         assertEquals("hóa", gboardEngine.composingText)
 
-        // 11. hôngf -> Backspace -> f -> hồng
-        val hongEngine = VietnameseEngine()
-        val hongRec = RecordingInputConnection()
-        "hoongff".forEach { hongEngine.onChar(it, hongRec.ic) }
-        assertEquals("hôngf", hongEngine.composingText)
-        assertTrue(hongEngine.onBackspace(hongRec.ic))
-        assertEquals("hông", hongEngine.composingText)
-        hongEngine.onChar('f', hongRec.ic)
-        assertEquals("hồng", hongEngine.composingText)
+        // 11. hông + lặp phím dấu (s/f/r/x/j) -> Backspace -> gõ lại dấu -> khôi phục đúng thanh
+        val toneEscapeCases = listOf(
+            's' to "hống",
+            'f' to "hồng",
+            'r' to "hổng",
+            'x' to "hỗng",
+            'j' to "hộng"
+        )
+        for ((toneKey, expected) in toneEscapeCases) {
+            val te = VietnameseEngine()
+            val tr = RecordingInputConnection()
+            "hoong$toneKey$toneKey".forEach { te.onChar(it, tr.ic) }
+            assertEquals("hông$toneKey", te.composingText)
+            assertTrue(te.onBackspace(tr.ic))
+            assertEquals("hông", te.composingText)
+            te.onChar(toneKey, tr.ic)
+            assertEquals(expected, te.composingText)
+        }
     }
 }
