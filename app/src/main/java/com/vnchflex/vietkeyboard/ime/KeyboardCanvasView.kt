@@ -125,6 +125,16 @@ class KeyboardCanvasView @JvmOverloads constructor(
     private var isGliding = false
     private var glidePointerId = -1
     private val glideKeys = StringBuilder()
+    private var pendingSpaceSteps = 0
+    private val flushSpaceSwipeRunnable = object : Runnable {
+        override fun run() {
+            if (pendingSpaceSteps != 0) {
+                val steps = pendingSpaceSteps
+                pendingSpaceSteps = 0
+                onSpaceCursorMove?.invoke(steps)
+            }
+        }
+    }
     private val glideTrailPoints = ArrayList<Pair<Float, Float>>(64)
     private val fadingTrailPoints = ArrayList<Pair<Float, Float>>(64)
     private var fadeStartMs: Long = 0L
@@ -729,10 +739,10 @@ class KeyboardCanvasView @JvmOverloads constructor(
             return
         }
 
-        // 2. Spacebar gesture cursor control
+        // 2. Spacebar gesture cursor control (18dp step + 28ms batching + velocity curve)
         if (downKey.role == KeyRole.SPACE && enableGestureCursor) {
             val thresholdPx = 28f * density
-            val stepPx = 14f * density
+            val stepPx = 18f * density
             if (!tracker.isSpaceSwiping && kotlin.math.abs(mx - tracker.startX) > thresholdPx) {
                 tracker.isSpaceSwiping = true
                 tracker.spaceSwipeAnchorX = mx
@@ -744,13 +754,13 @@ class KeyboardCanvasView @JvmOverloads constructor(
             }
             if (tracker.isSpaceSwiping) {
                 val dx = mx - tracker.spaceSwipeAnchorX
-                val steps = (dx / stepPx).toInt()
-                if (steps != 0) {
-                    val dir = if (steps > 0) 1 else -1
-                    repeat(kotlin.math.abs(steps)) {
-                        onSpaceCursorMove?.invoke(dir)
-                    }
-                    tracker.spaceSwipeAnchorX += steps * stepPx
+                val rawSteps = (dx / stepPx).toInt()
+                if (rawSteps != 0) {
+                    val accelerated = if (kotlin.math.abs(rawSteps) >= 3) (rawSteps * 1.5f).toInt() else rawSteps
+                    pendingSpaceSteps += accelerated
+                    tracker.spaceSwipeAnchorX += rawSteps * stepPx
+                    handler.removeCallbacks(flushSpaceSwipeRunnable)
+                    handler.post(flushSpaceSwipeRunnable)
                 }
             }
             return
@@ -825,6 +835,15 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 } else {
                     onDigitOrSymbol?.invoke(chosen)
                 }
+            }
+            return
+        }
+
+        if (downKey?.role == KeyRole.SPACE && tracker.isSpaceSwiping) {
+            handler.removeCallbacks(flushSpaceSwipeRunnable)
+            if (pendingSpaceSteps != 0) {
+                onSpaceCursorMove?.invoke(pendingSpaceSteps)
+                pendingSpaceSteps = 0
             }
             return
         }

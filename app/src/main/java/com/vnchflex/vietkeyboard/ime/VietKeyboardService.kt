@@ -97,6 +97,8 @@ class VietKeyboardService : InputMethodService() {
     private val popupHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var pendingSpaceRehydrateRunnable: Runnable? = null
     private var isHandlingSelectionUpdate = false
+    private var cachedSelStart = -1
+    private var cachedSelEnd = -1
     private val macroPrefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         popupHandler.post {
             runCatching {
@@ -1125,14 +1127,36 @@ class VietKeyboardService : InputMethodService() {
         }
     }
 
-    private fun moveCursor(delta: Int) {
+    private fun moveCursor(steps: Int) {
+        if (steps == 0) return
         val ic = currentInputConnection ?: return
         if (isVietnameseMode && vnEngine.isComposing) {
             vnEngine.commit(ic)
         }
-        val keyCode = if (delta < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
-        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        var movedBySetSelection = false
+        if (cachedSelEnd >= 0) {
+            val extracted = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)
+            val maxLen = extracted?.text?.length ?: Int.MAX_VALUE
+            val targetPos = (cachedSelEnd + steps).coerceIn(0, maxLen)
+            if (targetPos != cachedSelEnd && ic.setSelection(targetPos, targetPos)) {
+                cachedSelStart = targetPos
+                cachedSelEnd = targetPos
+                movedBySetSelection = true
+            }
+        }
+        if (!movedBySetSelection) {
+            val keyCode = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+            val count = kotlin.math.abs(steps).coerceAtMost(8)
+            ic.beginBatchEdit()
+            try {
+                repeat(count) {
+                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+                    ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+                }
+            } finally {
+                ic.endBatchEdit()
+            }
+        }
 
         if (isVietnameseMode && vnEngine.allowRehydrate) {
             pendingSpaceRehydrateRunnable?.let { popupHandler.removeCallbacks(it) }
@@ -2023,6 +2047,8 @@ class VietKeyboardService : InputMethodService() {
         candidatesStart: Int, candidatesEnd: Int
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        cachedSelStart = newSelStart
+        cachedSelEnd = newSelEnd
         if (isHandlingSelectionUpdate) return
         isHandlingSelectionUpdate = true
         try {
