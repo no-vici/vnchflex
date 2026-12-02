@@ -97,8 +97,12 @@ class VietKeyboardService : InputMethodService() {
     private val popupHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var pendingSpaceRehydrateRunnable: Runnable? = null
     private val macroPrefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        if (::macroStore.isInitialized && ::macroEngine.isInitialized) {
-            macroEngine.update(macroStore.load())
+        popupHandler.post {
+            runCatching {
+                if (::macroStore.isInitialized && ::macroEngine.isInitialized) {
+                    macroEngine.update(macroStore.load())
+                }
+            }
         }
     }
     private var pendingPopupAnchor: View? = null
