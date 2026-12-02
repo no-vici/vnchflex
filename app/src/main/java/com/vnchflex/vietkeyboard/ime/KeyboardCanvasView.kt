@@ -126,8 +126,10 @@ class KeyboardCanvasView @JvmOverloads constructor(
     private var glidePointerId = -1
     private val glideKeys = StringBuilder()
     private var pendingSpaceSteps = 0
+    private var spaceFlushScheduled = false
     private val flushSpaceSwipeRunnable = object : Runnable {
         override fun run() {
+            spaceFlushScheduled = false
             if (pendingSpaceSteps != 0) {
                 val steps = pendingSpaceSteps
                 pendingSpaceSteps = 0
@@ -756,11 +758,12 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 val dx = mx - tracker.spaceSwipeAnchorX
                 val rawSteps = (dx / stepPx).toInt()
                 if (rawSteps != 0) {
-                    val accelerated = if (kotlin.math.abs(rawSteps) >= 3) (rawSteps * 1.5f).toInt() else rawSteps
-                    pendingSpaceSteps += accelerated
+                    pendingSpaceSteps += rawSteps
                     tracker.spaceSwipeAnchorX += rawSteps * stepPx
-                    handler.removeCallbacks(flushSpaceSwipeRunnable)
-                    handler.post(flushSpaceSwipeRunnable)
+                    if (!spaceFlushScheduled) {
+                        spaceFlushScheduled = true
+                        handler.postDelayed(flushSpaceSwipeRunnable, 28L)
+                    }
                 }
             }
             return
@@ -841,6 +844,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
 
         if (downKey?.role == KeyRole.SPACE && tracker.isSpaceSwiping) {
             handler.removeCallbacks(flushSpaceSwipeRunnable)
+            spaceFlushScheduled = false
             if (pendingSpaceSteps != 0) {
                 onSpaceCursorMove?.invoke(pendingSpaceSteps)
                 pendingSpaceSteps = 0

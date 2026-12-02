@@ -1175,7 +1175,7 @@ class VietKeyboardService : InputMethodService() {
                 }
             }
             pendingSpaceRehydrateRunnable = runnable
-            popupHandler.postDelayed(runnable, 50L)
+            popupHandler.postDelayed(runnable, 200L)
         }
     }
 
