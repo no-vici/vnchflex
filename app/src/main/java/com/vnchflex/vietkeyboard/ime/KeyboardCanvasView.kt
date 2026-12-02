@@ -758,7 +758,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
 
         // 3. Backspace slide-to-select gesture delete
         if (downKey.role == KeyRole.BACKSPACE && enableGestureDelete) {
-            val swipeStartPx = 24f * density
+            val swipeStartPx = 38f * density
             val stepPerWordPx = 36f * density
             val dragLeftPx = tracker.startX - mx
             if (!tracker.isBackspaceSwiping && dragLeftPx > swipeStartPx) {

@@ -132,20 +132,28 @@ class VietnameseEngine {
         val prevText = renderedOutput
         val native = nativeEngine
         if (native != null) {
-            if (native.handleBackspace()) {
-                renderedOutput = native.currentWord()
-                if (renderedOutput.isEmpty()) {
-                    rawChars.clear()
-                } else {
-                    rawChars.clear()
-                    rawChars.addAll(rawKeysFor(renderedOutput).toList())
-                }
+            val handled = native.handleBackspace()
+            val afterNative = if (handled) native.currentWord() else ""
+            if (handled && afterNative.isNotEmpty()) {
+                renderedOutput = afterNative
+                rawChars.clear()
+                rawChars.addAll(rawKeysFor(renderedOutput).toList())
                 if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
                 return true
             }
+            if (prevText.length <= 1) {
+                native.reset()
+                rawChars.clear()
+                renderedOutput = ""
+                if (ic != null) replaceComposingDirect(ic, prevText, "")
+                return true
+            }
+            val updated = prevText.dropLast(1)
+            val keys = rawKeysFor(updated)
             rawChars.clear()
-            renderedOutput = ""
-            if (ic != null) replaceComposingDirect(ic, prevText, "")
+            rawChars.addAll(keys.toList())
+            renderedOutput = native.replayKeys(keys).ifEmpty { updated }
+            if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
             return true
         }
         if (renderedOutput.isNotEmpty()) {
