@@ -348,7 +348,10 @@ class VietKeyboardService : InputMethodService() {
             prefs.showStripDiacriticsButton, prefs.enableVoiceTyping,
             prefs.themeMode, prefs.keyBorders, prefs.oneHandedMode, prefs.keyboardHeight,
             prefs.longPressForSymbols, prefs.enableGlideTyping, prefs.showGestureTrail,
-            prefs.glideSensitivityDp, prefs.langSwitchKeyIcon, isVietnameseMode, shiftState.name
+            prefs.glideSensitivityDp, prefs.langSwitchKeyIcon,
+            prefs.longPressDelayMs, prefs.enableGestureCursorControl,
+            prefs.enableGestureDelete, prefs.popupOnKeypress,
+            isVietnameseMode, shiftState.name
         ).joinToString("|")
         if (prefsKey == lastAppliedPrefsKey) return
         lastAppliedPrefsKey = prefsKey
