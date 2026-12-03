@@ -611,8 +611,16 @@ class KeyboardCanvasView @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(flushSpaceSwipeRunnable)
+                spaceFlushScheduled = false
+                pendingSpaceSteps = 0
                 for (i in 0 until pointers.size()) {
-                    pointers.valueAt(i).longPressRunnable?.let { handler.removeCallbacks(it) }
+                    val tracker = pointers.valueAt(i)
+                    tracker.longPressRunnable?.let { handler.removeCallbacks(it) }
+                    if (tracker.isBackspaceSwiping) {
+                        onBackspaceGestureFinish?.invoke(backspaceGestureWords, true)
+                        backspaceGestureWords = 0
+                    }
                 }
                 pointers.clear()
                 stopBackspaceRepeat()

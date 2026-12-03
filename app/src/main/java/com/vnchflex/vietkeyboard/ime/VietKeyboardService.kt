@@ -101,6 +101,7 @@ class VietKeyboardService : InputMethodService() {
     private var cachedSelEnd = -1
     private var spaceSwipeExpectedSelEnd = -1
     private var spaceSwipeLastStepMs = 0L
+    private var inputSessionGeneration = 0L
     private val macroPrefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         popupHandler.post {
             runCatching {
@@ -283,6 +284,11 @@ class VietKeyboardService : InputMethodService() {
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        inputSessionGeneration++
+        pendingSpaceRehydrateRunnable?.let { popupHandler.removeCallbacks(it) }
+        pendingSpaceRehydrateRunnable = null
+        spaceSwipeExpectedSelEnd = -1
+        spaceSwipeLastStepMs = 0L
         if (!restarting) {
             vnEngine.clearRing()
         }
@@ -303,6 +309,8 @@ class VietKeyboardService : InputMethodService() {
         lastAutoCorrection = null
         val initStart = attribute?.initialSelStart ?: -1
         val initEnd = attribute?.initialSelEnd ?: -1
+        cachedSelStart = if (initStart >= 0) initStart else -1
+        cachedSelEnd = if (initEnd >= 0) initEnd else -1
         updateSelectionToolbarState(initStart >= 0 && initEnd >= 0 && initStart != initEnd)
         trackCommittedChar(null)
         syncPreferencesToEngines()
@@ -1192,7 +1200,9 @@ class VietKeyboardService : InputMethodService() {
 
         if (isVietnameseMode && vnEngine.allowRehydrate) {
             pendingSpaceRehydrateRunnable?.let { popupHandler.removeCallbacks(it) }
+            val expectedGen = inputSessionGeneration
             val runnable = Runnable {
+                if (inputSessionGeneration != expectedGen) return@Runnable
                 val activeIc = currentInputConnection ?: return@Runnable
                 if (vnEngine.isComposing) return@Runnable
                 val before = activeIc.getTextBeforeCursor(64, 0)?.toString().orEmpty()
