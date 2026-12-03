@@ -99,6 +99,8 @@ class VietKeyboardService : InputMethodService() {
     private var isHandlingSelectionUpdate = false
     private var cachedSelStart = -1
     private var cachedSelEnd = -1
+    private var spaceSwipeExpectedSelEnd = -1
+    private var spaceSwipeLastStepMs = 0L
     private val macroPrefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         popupHandler.post {
             runCatching {
@@ -1140,20 +1142,41 @@ class VietKeyboardService : InputMethodService() {
     private fun moveCursor(steps: Int) {
         if (steps == 0) return
         val ic = currentInputConnection ?: return
+        pendingSpaceRehydrateRunnable?.let { popupHandler.removeCallbacks(it) }
         if (isVietnameseMode && vnEngine.isComposing) {
             vnEngine.commit(ic)
         }
+        val now = System.currentTimeMillis()
         var movedBySetSelection = false
-        if (cachedSelEnd >= 0) {
+        if (cachedSelEnd >= 0 || spaceSwipeExpectedSelEnd >= 0) {
             val extracted = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)
-            val liveEnd = if (extracted != null && extracted.selectionEnd >= 0) extracted.selectionEnd else cachedSelEnd
+            val baseEnd = if (spaceSwipeExpectedSelEnd >= 0 && now - spaceSwipeLastStepMs < 350L) {
+                spaceSwipeExpectedSelEnd
+            } else if (extracted != null && extracted.selectionEnd >= 0) {
+                extracted.selectionEnd
+            } else {
+                cachedSelEnd
+            }
             val maxLen = extracted?.text?.length ?: Int.MAX_VALUE
-            val targetPos = (liveEnd + steps).coerceIn(0, maxLen)
-            if (targetPos != liveEnd && ic.setSelection(targetPos, targetPos)) {
+            val targetPos = (baseEnd + steps).coerceIn(0, maxLen)
+            if (targetPos != baseEnd) {
+                markOwnIcEdit()
+                if (ic.setSelection(targetPos, targetPos)) {
+                    movedBySetSelection = true
+                    spaceSwipeExpectedSelEnd = targetPos
+                    spaceSwipeLastStepMs = now
+                    cachedSelStart = targetPos
+                    cachedSelEnd = targetPos
+                }
+            } else {
                 movedBySetSelection = true
+                spaceSwipeExpectedSelEnd = targetPos
+                spaceSwipeLastStepMs = now
             }
         }
         if (!movedBySetSelection) {
+            spaceSwipeExpectedSelEnd = -1
+            markOwnIcEdit()
             val keyCode = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
             val count = kotlin.math.abs(steps).coerceAtMost(8)
             ic.beginBatchEdit()
@@ -2056,8 +2079,6 @@ class VietKeyboardService : InputMethodService() {
         candidatesStart: Int, candidatesEnd: Int
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
-        cachedSelStart = newSelStart
-        cachedSelEnd = newSelEnd
         if (isHandlingSelectionUpdate) return
         isHandlingSelectionUpdate = true
         try {
@@ -2065,8 +2086,11 @@ class VietKeyboardService : InputMethodService() {
             if (isSelected != hasTextSelection) {
                 updateSelectionToolbarState(isSelected)
             }
-            if (oldSelStart == newSelStart && oldSelEnd == newSelEnd) return
             if (System.currentTimeMillis() - lastOwnIcEditMs < 350L) return
+            cachedSelStart = newSelStart
+            cachedSelEnd = newSelEnd
+            spaceSwipeExpectedSelEnd = -1
+            if (oldSelStart == newSelStart && oldSelEnd == newSelEnd) return
             val ic = currentInputConnection
             if (newSelStart != newSelEnd) {
                 if (vnEngine.isComposing) {
