@@ -806,7 +806,10 @@ class KeyboardCanvasView @JvmOverloads constructor(
         // 4. Glide typing across letter keys
         if (page == Page.LETTERS && enableGlideTyping && pointerCount == 1 && downKey.role == KeyRole.CHAR && !tracker.longPressTriggered) {
             val dist = kotlin.math.hypot((mx - tracker.startX).toDouble(), (my - tracker.startY).toDouble()).toFloat()
-            if (!isGliding && dist > glideThresholdDp * density) {
+            val overKeyOnStart = if (!isGliding) findKeyAt(mx, my) else null
+            if (!isGliding && dist > glideThresholdDp * density &&
+                overKeyOnStart != null && overKeyOnStart.role == KeyRole.CHAR && overKeyOnStart != downKey
+            ) {
                 isGliding = true
                 glidePointerId = tracker.pointerId
                 tracker.longPressRunnable?.let { handler.removeCallbacks(it) }

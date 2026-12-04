@@ -752,10 +752,22 @@ class SuggestionEngine(context: Context? = null) {
             val contextualFollowers = getContextualWeights(prevWord2, prevWord1)
 
             val allWords = LinkedHashSet<String>(collectFromTrie(strippedQuery, 48))
-            if (allWords.size < 3 && strippedQuery.length in 2..7) {
+            if (allWords.size < 3 && strippedQuery.length in 2..8) {
                 for (variant in generateNeighborVariants(strippedQuery)) {
                     allWords.addAll(collectFromTrie(variant, 12))
                     if (allWords.size >= 24) break
+                }
+                if (allWords.size < 3 && strippedQuery.length >= 3) {
+                    val telexBase = strippedQuery
+                        .trimEnd('s', 'f', 'r', 'x', 'j', 'w')
+                        .replace("aa", "a").replace("ee", "e").replace("oo", "o")
+                    if (telexBase.length >= 2 && telexBase != strippedQuery) {
+                        allWords.addAll(collectFromTrie(telexBase, 12))
+                        for (variant in generateNeighborVariants(telexBase)) {
+                            allWords.addAll(collectFromTrie(variant, 12))
+                            if (allWords.size >= 24) break
+                        }
+                    }
                 }
             }
             val scoredCandidates = allWords
