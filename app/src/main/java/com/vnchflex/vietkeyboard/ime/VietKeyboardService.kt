@@ -757,7 +757,7 @@ class VietKeyboardService : InputMethodService() {
                 beforeCursor = tokenForMacro,
                 composingLength = composingLen,
                 displayToken = finishedWord,
-                useKeyEventDelete = (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE)
+                useKeyEventDelete = (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE || vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELAYED)
             )
         ) {
             return false
@@ -910,7 +910,7 @@ class VietKeyboardService : InputMethodService() {
                         ic, c,
                         beforeCursor = tokenForMacro,
                         displayToken = vnEngine.composingText,
-                        useKeyEventDelete = (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE)
+                        useKeyEventDelete = (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE || vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELAYED)
                     )
                 ) {
                     justExpandedMacroWithSpace = (c == ' ')
@@ -952,7 +952,7 @@ class VietKeyboardService : InputMethodService() {
                     beforeCursor = tokenForMacro,
                     composingLength = composingLen,
                     displayToken = finishedWord,
-                    useKeyEventDelete = (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE)
+                    useKeyEventDelete = (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE || vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELAYED)
                 )
             ) {
                 if (finishedWord.isNotEmpty()) recordCommittedWord(finishedWord)
@@ -1187,7 +1187,7 @@ class VietKeyboardService : InputMethodService() {
 
     private fun deleteBeforeCursorSmart(ic: android.view.inputmethod.InputConnection, count: Int) {
         if (count <= 0) return
-        if (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE) {
+        if (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE || vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELAYED) {
             repeat(count) {
                 sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
             }

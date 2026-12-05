@@ -27,9 +27,21 @@ class VietnameseEngine {
     }
 
     enum class RenderMode {
-        COMPOSING,            // Dùng setComposingText (gạch chân)
-        COMMITTED,            // Mặc định kiểu Gboard: Common Prefix Diffing + deleteSurroundingText
-        COMMITTED_KEY_DELETE  // App ngân hàng / WebView khó tính: Prefix Diffing + KeyEvent(KEYCODE_DEL)
+        COMPOSING,             // Dùng setComposingText (gạch chân - mặc định)
+        COMMITTED,             // Common Prefix Diffing + deleteSurroundingText (Telegram, chat)
+        COMMITTED_KEY_DELETE,  // Cách 1 (Ngân hàng Native): KEYCODE_DEL + KeyEvent(characters) chung hàng đợi FIFO
+        COMMITTED_KEY_DELAYED  // Cách 2 (WebView / Ví điện tử): KEYCODE_DEL + postDelayed(16ms) commitText
+    }
+
+    private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private var pendingDelayedCommit: Runnable? = null
+
+    private fun flushPendingDelayedCommit() {
+        pendingDelayedCommit?.let {
+            mainHandler.removeCallbacks(it)
+            pendingDelayedCommit = null
+            it.run()
+        }
     }
 
     var freeTonePlacement: Boolean = true
@@ -75,26 +87,31 @@ class VietnameseEngine {
         customPackages: Set<String>,
         useKeyDeleteForBanking: Boolean = false
     ) {
+        flushPendingDelayedCommit()
         val pkg = packageName.orEmpty()
         val isTelegram = pkg.startsWith("org.telegram.", ignoreCase = true)
-        val isBanking = !isTelegram && pkg.isNotEmpty() && (
+        val isWebViewWallet = !isTelegram && pkg.isNotEmpty() && (
+            pkg.contains("momo", ignoreCase = true) ||
+            pkg.contains("zalopay", ignoreCase = true) ||
+            pkg.contains("ewallet", ignoreCase = true) ||
+            pkg.contains("vnptpay", ignoreCase = true)
+        )
+        val isBanking = !isTelegram && !isWebViewWallet && pkg.isNotEmpty() && (
             BANKING_PACKAGES.any { it.equals(pkg, ignoreCase = true) } ||
             pkg.contains("bank", ignoreCase = true) ||
             pkg.contains("ipay", ignoreCase = true) ||
-            pkg.contains("ewallet", ignoreCase = true) ||
-            pkg.contains("zalopay", ignoreCase = true) ||
-            pkg.contains("momo", ignoreCase = true) ||
             pkg.contains("pay", ignoreCase = true) ||
             pkg.contains("finance", ignoreCase = true)
         )
         val isCustomNonComposing = pkg.isNotEmpty() && customPackages.any { it.equals(pkg, ignoreCase = true) }
 
         renderMode = when {
+            isWebViewWallet && useKeyDeleteForBanking -> RenderMode.COMMITTED_KEY_DELAYED
             isBanking && useKeyDeleteForBanking -> RenderMode.COMMITTED_KEY_DELETE
-            isBanking || isCustomNonComposing -> RenderMode.COMMITTED
+            isBanking || isWebViewWallet || isCustomNonComposing -> RenderMode.COMMITTED
             else -> RenderMode.COMPOSING
         }
-        allowRehydrate = pkg.isEmpty() || (!isBanking && !isCustomNonComposing)
+        allowRehydrate = pkg.isEmpty() || (!isBanking && !isWebViewWallet && !isCustomNonComposing)
     }
 
     data class RingEntry(val rawKeys: String, val rendered: String)
@@ -239,6 +256,7 @@ class VietnameseEngine {
      * nên editor không có cơ hội tự sửa chữ trước khi dấu câu được chèn vào.
      */
     fun commit(ic: InputConnection, suffix: String) {
+        flushPendingDelayedCommit()
         if (renderedOutput.isEmpty() && rawChars.isEmpty()) {
             if (suffix.isNotEmpty()) ic.commitText(suffix, 1)
             return
@@ -268,6 +286,7 @@ class VietnameseEngine {
     }
 
     fun reset(ic: InputConnection? = null) {
+        flushPendingDelayedCommit()
         if (ic != null && (renderedOutput.isNotEmpty() || rawChars.isNotEmpty())) {
             if (renderMode == RenderMode.COMPOSING) {
                 // Discard active composing span so stale composing text doesn't linger.
@@ -410,7 +429,7 @@ class VietnameseEngine {
 
     private fun deleteBackward(ic: InputConnection, count: Int) {
         if (count <= 0) return
-        if (renderMode == RenderMode.COMMITTED_KEY_DELETE) {
+        if (renderMode == RenderMode.COMMITTED_KEY_DELETE || renderMode == RenderMode.COMMITTED_KEY_DELAYED) {
             sendKeyDeletes(ic, count)
         } else {
             ic.deleteSurroundingText(count, 0)
@@ -418,6 +437,8 @@ class VietnameseEngine {
     }
 
     private fun replaceComposingDirect(ic: InputConnection, prevText: String, newText: String) {
+        flushPendingDelayedCommit()
+
         val prevEditor = editorTextFor(prevText)
         val nextEditor = editorTextFor(newText)
         ic.beginBatchEdit()
@@ -434,8 +455,41 @@ class VietnameseEngine {
                 while (common < maxCommon && prevEditor[common] == nextEditor[common]) common++
                 val delCount = prevEditor.length - common
                 val appendStr = nextEditor.substring(common)
-                if (delCount > 0) deleteBackward(ic, delCount)
-                if (appendStr.isNotEmpty()) ic.commitText(appendStr, 1)
+
+                when {
+                    delCount == 0 -> {
+                        if (appendStr.isNotEmpty()) ic.commitText(appendStr, 1)
+                    }
+                    renderMode == RenderMode.COMMITTED_KEY_DELETE -> {
+                        sendKeyDeletes(ic, delCount)
+                        if (appendStr.isNotEmpty()) {
+                            @Suppress("DEPRECATION")
+                            ic.sendKeyEvent(
+                                android.view.KeyEvent(
+                                    android.os.SystemClock.uptimeMillis(),
+                                    appendStr,
+                                    android.view.KeyCharacterMap.VIRTUAL_KEYBOARD,
+                                    android.view.KeyEvent.FLAG_SOFT_KEYBOARD or android.view.KeyEvent.FLAG_KEEP_TOUCH_MODE
+                                )
+                            )
+                        }
+                    }
+                    renderMode == RenderMode.COMMITTED_KEY_DELAYED -> {
+                        sendKeyDeletes(ic, delCount)
+                        if (appendStr.isNotEmpty()) {
+                            val runnable = Runnable {
+                                pendingDelayedCommit = null
+                                ic.commitText(appendStr, 1)
+                            }
+                            pendingDelayedCommit = runnable
+                            mainHandler.postDelayed(runnable, 16L)
+                        }
+                    }
+                    else -> {
+                        ic.deleteSurroundingText(delCount, 0)
+                        if (appendStr.isNotEmpty()) ic.commitText(appendStr, 1)
+                    }
+                }
             }
         } finally {
             ic.endBatchEdit()
