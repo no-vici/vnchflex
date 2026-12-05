@@ -170,6 +170,8 @@ class VietKeyboardService : InputMethodService() {
         super.onDestroy()
     }
 
+    private var lastNavBottomInset = 0
+
     override fun onCreateInputView(): View {
         val view = layoutInflater.inflate(R.layout.keyboard_view, null)
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
@@ -177,7 +179,9 @@ class VietKeyboardService : InputMethodService() {
                 androidx.core.view.WindowInsetsCompat.Type.navigationBars() or
                     androidx.core.view.WindowInsetsCompat.Type.displayCutout()
             )
-            v.setPadding(nav.left, 0, nav.right, nav.bottom)
+            if (nav.bottom > 0) lastNavBottomInset = nav.bottom
+            val bottomPad = if (nav.bottom > 0) nav.bottom else lastNavBottomInset
+            v.setPadding(nav.left, 0, nav.right, bottomPad)
             insets
         }
         keyboardView = view
@@ -276,6 +280,7 @@ class VietKeyboardService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        keyboardView?.let { androidx.core.view.ViewCompat.requestApplyInsets(it) }
         if (shouldReloadDictionaryOnResume) {
             shouldReloadDictionaryOnResume = false
             if (::suggestionEngine.isInitialized) {
@@ -360,7 +365,7 @@ class VietKeyboardService : InputMethodService() {
         val prefsKey = listOf(
             prefs.showNumberRow, prefs.showSuggestionStrip, prefs.showLanguageSwitchKey,
             prefs.showStripDiacriticsButton, prefs.enableVoiceTyping,
-            prefs.themeMode, prefs.keyBorders, prefs.oneHandedMode, prefs.keyboardHeight,
+            prefs.themeMode, prefs.keyBorders, prefs.oneHandedMode, prefs.keyboardHeight, prefs.dotKeySymbol,
             prefs.longPressForSymbols, prefs.enableGlideTyping, prefs.showGestureTrail,
             prefs.glideSensitivityDp, prefs.langSwitchKeyIcon,
             prefs.longPressDelayMs, prefs.enableGestureCursorControl,
@@ -410,6 +415,7 @@ class VietKeyboardService : InputMethodService() {
             cv.isVietnameseMode = isVietnameseMode
             cv.spaceLabel = spaceLabel
             cv.keyHeightScale = scale
+            cv.dotKeySymbol = prefs.dotKeySymbol
             cv.longPressDelayMs = prefs.longPressDelayMs.toLong()
             cv.enableGlideTyping = prefs.enableGlideTyping
             cv.showGestureTrail = prefs.showGestureTrail
@@ -511,7 +517,7 @@ class VietKeyboardService : InputMethodService() {
         cv.onSpaceLongPress = { showImePicker() }
         cv.onCommaDown = { onPunctuation(',') }
         cv.onCommaLongPress = { _ -> showEmojiPickerPopup(cv) }
-        cv.onDotDown = { onPunctuation('.') }
+        cv.onDotDown = { onPunctuation(prefs.dotKeySymbol.firstOrNull() ?: '.') }
         cv.onUndoDownPunctuation = { ch -> undoDownPunctuationCommit(ch) }
         cv.onSwitchLanguage = { switchKeyboard() }
         cv.onEnterClick = { onEnter() }

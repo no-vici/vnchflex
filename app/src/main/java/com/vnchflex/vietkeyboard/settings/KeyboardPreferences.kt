@@ -46,6 +46,10 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getString("pref_keyboard_height", "normal") ?: "normal"
         set(v) = prefs.edit().putString("pref_keyboard_height", v).apply()
 
+    var dotKeySymbol: String
+        get() = prefs.getString("pref_dot_key_symbol", ".") ?: "."
+        set(v) = prefs.edit().putString("pref_dot_key_symbol", v).apply()
+
     /** Chế độ một tay: "off", "left", "right" */
     var oneHandedMode: String
         get() = prefs.getString("pref_one_handed_mode", "off") ?: "off"

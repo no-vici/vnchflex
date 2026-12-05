@@ -251,7 +251,7 @@ class SettingsActivity : AppCompatActivity() {
         )
         addNavRow(
             title = "Giới thiệu (About)",
-            subtitle = "vnchFlex v1.0.0 • Giao diện Gboard + Lõi vnchKey",
+            subtitle = "vnchFlex v${runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "1.4.0"} • Giao diện Gboard + Lõi vnchKey",
             target = Screen.ABOUT
         )
     }
@@ -484,6 +484,25 @@ class SettingsActivity : AppCompatActivity() {
             selectedKey = prefs.keyboardHeight
         ) {
             prefs.keyboardHeight = it
+            navigateTo(Screen.PREFERENCES)
+        }
+
+        val dotOptions = listOf(
+            "Dấu chấm (.) — Mặc định" to ".",
+            "A còng (@)" to "@",
+            "Gạch chéo (/)" to "/",
+            "Chấm than (!)" to "!",
+            "Chấm hỏi (?)" to "?",
+            "Gạch ngang (-)" to "-"
+        )
+        val currentDotLabel = dotOptions.firstOrNull { it.second == prefs.dotKeySymbol }?.first ?: "Dấu chấm (.) — Mặc định"
+        addSingleChoiceItem(
+            title = "Ký tự phím dấu chấm (hàng dưới)",
+            currentValue = currentDotLabel,
+            options = dotOptions,
+            selectedKey = prefs.dotKeySymbol
+        ) {
+            prefs.dotKeySymbol = it
             navigateTo(Screen.PREFERENCES)
         }
 
@@ -1211,7 +1230,7 @@ class SettingsActivity : AppCompatActivity() {
 
         addSectionHeader("Thông tin ứng dụng")
         addActionItem(
-            title = "vnchFlex Keyboard v1.0.0",
+            title = "vnchFlex Keyboard v${runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "1.4.0"}",
             subtitle = "Giao diện và cài đặt chuẩn Gboard • Tích hợp Telex Bỏ dấu tự do & Bảng gõ tắt Macro phong cách vnchKey • 100% Offline"
         ) {}
     }

@@ -112,6 +112,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
     var enableGestureDelete: Boolean = true
     var popupOnKeypress: Boolean = true
     var langSwitchIconRes: Int = R.drawable.ic_switch_ime_logo
+    var dotKeySymbol: String = "."
     var lastTouchNeighbor: Char? = null
 
     private val density = resources.displayMetrics.density
@@ -205,8 +206,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
             cachedLangIconRes = langSwitchIconRes
             drawableLangIcon = ContextCompat.getDrawable(context, langSwitchIconRes)?.mutate()
         }
-        val letterRowH = (46f * density * keyHeightScale).toInt()
-        val numRowH = (40f * density * keyHeightScale).toInt()
+        val letterRowH = (52f * density * keyHeightScale).toInt()
+        val numRowH = (44f * density * keyHeightScale).toInt()
         val hasNumRow = (page == Page.LETTERS && showNumberRow)
         val targetH = (if (hasNumRow) numRowH else 0) + (letterRowH * 4) + (8f * density).toInt()
         layoutParams?.let { lp ->
@@ -225,8 +226,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
-        val letterRowH = (46f * density * keyHeightScale).toInt()
-        val numRowH = (40f * density * keyHeightScale).toInt()
+        val letterRowH = (52f * density * keyHeightScale).toInt()
+        val numRowH = (44f * density * keyHeightScale).toInt()
         val hasNumRow = (page == Page.LETTERS && showNumberRow)
         val totalH = (if (hasNumRow) numRowH else 0) + (letterRowH * 4) + (8f * density).toInt()
         setMeasuredDimension(w, totalH)
@@ -281,7 +282,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
             row4.add(KeySpec(id = "key_lang", role = KeyRole.SWITCH_LANG, primaryLabel = "🌐", weight = 1.0f))
         }
         row4.add(KeySpec(id = "key_space", role = KeyRole.SPACE, primaryLabel = spaceLabel, weight = 5.2f))
-        row4.add(KeySpec(id = "key_dot", role = KeyRole.DOT, primaryLabel = ".", weight = 0.9f))
+        row4.add(KeySpec(id = "key_dot", role = KeyRole.DOT, primaryLabel = dotKeySymbol, weight = 0.9f))
         row4.add(KeySpec(id = "key_enter", role = KeyRole.ENTER, primaryLabel = "↵", weight = 1.5f))
         rows.add(row4)
     }
@@ -300,7 +301,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
         row4.add(KeySpec("s1_comma", KeyRole.COMMA, ",", weight = 0.9f))
         if (showLanguageSwitchKey) row4.add(KeySpec("key_lang", KeyRole.SWITCH_LANG, "🌐", weight = 1.0f))
         row4.add(KeySpec("key_space", KeyRole.SPACE, spaceLabel, weight = 5.2f))
-        row4.add(KeySpec("s1_dot", KeyRole.DOT, ".", weight = 0.9f))
+        row4.add(KeySpec("s1_dot", KeyRole.DOT, dotKeySymbol, weight = 0.9f))
         row4.add(KeySpec("key_enter", KeyRole.ENTER, "↵", weight = 1.5f))
         rows.add(row4)
     }
@@ -725,7 +726,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 val r = Runnable {
                     tracker.longPressTriggered = true
                     if (tracker.committedOnDown) {
-                        onUndoDownPunctuation?.invoke('.')
+                        onUndoDownPunctuation?.invoke(dotKeySymbol.firstOrNull() ?: '.')
                         tracker.committedOnDown = false
                     }
                     onHaptic?.invoke(true)
