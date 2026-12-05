@@ -506,6 +506,26 @@ class SettingsActivity : AppCompatActivity() {
             navigateTo(Screen.PREFERENCES)
         }
 
+        val bottomPadOptions = listOf(
+            "0dp (Sát đáy — Sharp/3 nút)" to "0",
+            "6dp (Mặc định)" to "6",
+            "12dp (Nhẹ)" to "12",
+            "20dp (Vừa)" to "20",
+            "28dp (Gesture Bar — Pixel)" to "28",
+            "36dp (Cao)" to "36",
+            "44dp (Rất cao)" to "44"
+        )
+        val currentPadLabel = bottomPadOptions.firstOrNull { it.second == prefs.bottomPaddingDp.toString() }?.first ?: "${prefs.bottomPaddingDp}dp"
+        addSingleChoiceItem(
+            title = "Đệm đáy bàn phím (Bottom padding)",
+            currentValue = currentPadLabel,
+            options = bottomPadOptions,
+            selectedKey = prefs.bottomPaddingDp.toString()
+        ) {
+            prefs.bottomPaddingDp = it.toIntOrNull() ?: 6
+            navigateTo(Screen.PREFERENCES)
+        }
+
         val oneHandedOptions = listOf(
             "Tắt (Off)" to "off",
             "Tay trái (Left-handed)" to "left",

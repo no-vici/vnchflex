@@ -50,6 +50,10 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getString("pref_dot_key_symbol", ".") ?: "."
         set(v) = prefs.edit().putString("pref_dot_key_symbol", v).apply()
 
+    var bottomPaddingDp: Int
+        get() = prefs.getInt("pref_bottom_padding_dp", 6).coerceIn(0, 48)
+        set(v) = prefs.edit().putInt("pref_bottom_padding_dp", v.coerceIn(0, 48)).apply()
+
     /** Chế độ một tay: "off", "left", "right" */
     var oneHandedMode: String
         get() = prefs.getString("pref_one_handed_mode", "off") ?: "off"

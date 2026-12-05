@@ -352,7 +352,7 @@ class VietKeyboardService : InputMethodService() {
         val prefsKey = listOf(
             prefs.showNumberRow, prefs.showSuggestionStrip, prefs.showLanguageSwitchKey,
             prefs.showStripDiacriticsButton, prefs.enableVoiceTyping,
-            prefs.themeMode, prefs.keyBorders, prefs.oneHandedMode, prefs.keyboardHeight, prefs.dotKeySymbol,
+            prefs.themeMode, prefs.keyBorders, prefs.oneHandedMode, prefs.keyboardHeight, prefs.dotKeySymbol, prefs.bottomPaddingDp,
             prefs.longPressForSymbols, prefs.enableGlideTyping, prefs.showGestureTrail,
             prefs.glideSensitivityDp, prefs.langSwitchKeyIcon,
             prefs.longPressDelayMs, prefs.enableGestureCursorControl,
@@ -383,7 +383,7 @@ class VietKeyboardService : InputMethodService() {
         val sidePad = (resources.displayMetrics.widthPixels * 0.16f).toInt()
         val baseHPad = (3 * density).toInt()
         val topPad = (3 * density).toInt()
-        val bottomPad = (6 * density).toInt()
+        val bottomPad = (prefs.bottomPaddingDp * density).toInt()
         when (prefs.oneHandedMode) {
             "left" -> root.setPadding(baseHPad, topPad, sidePad, bottomPad)
             "right" -> root.setPadding(sidePad, topPad, baseHPad, bottomPad)
