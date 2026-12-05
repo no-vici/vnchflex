@@ -170,20 +170,9 @@ class VietKeyboardService : InputMethodService() {
         super.onDestroy()
     }
 
-    private var lastNavBottomInset = 0
-
     override fun onCreateInputView(): View {
+        window?.window?.let { androidx.core.view.WindowCompat.setDecorFitsSystemWindows(it, true) }
         val view = layoutInflater.inflate(R.layout.keyboard_view, null)
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-            val nav = insets.getInsets(
-                androidx.core.view.WindowInsetsCompat.Type.navigationBars() or
-                    androidx.core.view.WindowInsetsCompat.Type.displayCutout()
-            )
-            if (nav.bottom > 0) lastNavBottomInset = nav.bottom
-            val bottomPad = if (nav.bottom > 0) nav.bottom else lastNavBottomInset
-            v.setPadding(nav.left, 0, nav.right, bottomPad)
-            insets
-        }
         keyboardView = view
         topStripContainer = view.findViewById(R.id.top_strip_container)
         suggestionBar = view.findViewById(R.id.suggestion_bar)
@@ -280,7 +269,7 @@ class VietKeyboardService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        keyboardView?.let { androidx.core.view.ViewCompat.requestApplyInsets(it) }
+        window?.window?.let { androidx.core.view.WindowCompat.setDecorFitsSystemWindows(it, true) }
         if (shouldReloadDictionaryOnResume) {
             shouldReloadDictionaryOnResume = false
             if (::suggestionEngine.isInitialized) {
