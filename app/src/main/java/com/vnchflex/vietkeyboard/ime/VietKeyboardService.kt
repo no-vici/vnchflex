@@ -1194,7 +1194,8 @@ class VietKeyboardService : InputMethodService() {
         }
         deleteBeforeCursorSmart(ic, 1)
         if (!backspaceRepeating) {
-            updateAutoCapitalization()
+            val afterDel = ic.getTextBeforeCursor(4, 0)?.toString().orEmpty()
+            updateAutoCapitalization(afterDel)
             scheduleSuggestionsUpdate("")
         }
     }
