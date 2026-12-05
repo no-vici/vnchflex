@@ -2017,7 +2017,6 @@ class VietKeyboardService : InputMethodService() {
             return variation == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD ||
                 variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
                 variation == android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-                variation == android.text.InputType.TYPE_TEXT_VARIATION_URI ||
                 variation == android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
                 variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
         }
