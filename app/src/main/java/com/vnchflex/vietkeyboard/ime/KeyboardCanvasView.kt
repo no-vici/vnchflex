@@ -194,9 +194,9 @@ class KeyboardCanvasView @JvmOverloads constructor(
     private var cachedLangIconRes: Int = 0
 
     init {
-        drawableShift = ContextCompat.getDrawable(context, R.drawable.ic_gboard_shift)?.mutate()
-        drawableShiftFilled = ContextCompat.getDrawable(context, R.drawable.ic_gboard_shift_filled)?.mutate()
-        drawableBackspace = ContextCompat.getDrawable(context, R.drawable.ic_gboard_backspace)?.mutate()
+        drawableShift = ContextCompat.getDrawable(context, R.drawable.ic_key_shift)?.mutate()
+        drawableShiftFilled = ContextCompat.getDrawable(context, R.drawable.ic_key_shift_filled)?.mutate()
+        drawableBackspace = ContextCompat.getDrawable(context, R.drawable.ic_key_backspace)?.mutate()
         drawableEnter = ContextCompat.getDrawable(context, R.drawable.ic_gboard_enter)?.mutate()
     }
 
