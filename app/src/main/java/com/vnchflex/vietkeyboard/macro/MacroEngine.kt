@@ -51,7 +51,8 @@ class MacroEngine(initialMacros: List<Macro> = emptyList()) {
         trigger: Char,
         beforeCursor: String? = null,
         composingLength: Int = 0,
-        displayToken: String? = null
+        displayToken: String? = null,
+        useKeyEventDelete: Boolean = false
     ): Boolean {
         if (isTechnicalDelimiter(trigger) || trigger in "([{<") return false
 
@@ -90,8 +91,16 @@ class MacroEngine(initialMacros: List<Macro> = emptyList()) {
             if (composingLength > 0) {
                 ic.finishComposingText()
             }
-            val deleted = ic.deleteSurroundingText(actualDeleteLen, 0)
-            if (!deleted) return false
+            if (useKeyEventDelete) {
+                val now = android.os.SystemClock.uptimeMillis()
+                repeat(actualDeleteLen) {
+                    ic.sendKeyEvent(android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DEL, 0))
+                    ic.sendKeyEvent(android.view.KeyEvent(now, now, android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DEL, 0))
+                }
+            } else {
+                val deleted = ic.deleteSurroundingText(actualDeleteLen, 0)
+                if (!deleted) return false
+            }
             ic.commitText(expandedWithTrigger, 1)
             lastExpansion = (matchedToken + trigger) to expandedWithTrigger
             undoState = UndoState.EXPANDED

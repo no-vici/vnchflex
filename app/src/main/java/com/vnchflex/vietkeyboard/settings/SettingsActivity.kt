@@ -372,7 +372,7 @@ class SettingsActivity : AppCompatActivity() {
         ) {}
 
         addActionItem(
-            title = "Ứng dụng gõ trực tiếp (Non-Composing Apps)",
+            title = "App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)",
             subtitle = "Tắt gạch chân composing cho app ngân hàng, Telegram hoặc app kén bàn phím (${prefs.nonComposingPackages.size} ứng dụng)"
         ) { navigateTo(Screen.NON_COMPOSING_APPS) }
 

@@ -26,6 +26,12 @@ class VietnameseEngine {
         DOT(5)    // Nặng (j)
     }
 
+    enum class RenderMode {
+        COMPOSING,            // Dùng setComposingText (gạch chân)
+        COMMITTED,            // Mặc định kiểu Gboard: Common Prefix Diffing + deleteSurroundingText
+        COMMITTED_KEY_DELETE  // App ngân hàng / WebView khó tính: Prefix Diffing + KeyEvent(KEYCODE_DEL)
+    }
+
     var freeTonePlacement: Boolean = true
     var modernOrthography: Boolean = false
     var quickTelex: Boolean = false
@@ -48,8 +54,14 @@ class VietnameseEngine {
     fun close() {
         nativeEngine?.close()
     }
-    /** Dùng composing span (gạch chân). Mặc định tắt để gõ không gạch chân như Gboard. */
-    var useComposingSpan: Boolean = false
+    var renderMode: RenderMode = RenderMode.COMMITTED
+
+    /** Giữ tương thích ngược với Unit Test & code cũ */
+    var useComposingSpan: Boolean
+        get() = renderMode == RenderMode.COMPOSING
+        set(value) {
+            renderMode = if (value) RenderMode.COMPOSING else RenderMode.COMMITTED
+        }
     /** Cho phép rehydrate từ cũ khi Backspace / vuốt Space (tắt cho app ngân hàng / Telegram). */
     var allowRehydrate: Boolean = true
     var stripAccentsOnCommit: Boolean = false
@@ -57,15 +69,28 @@ class VietnameseEngine {
     private fun editorTextFor(raw: String): String =
         if (stripAccentsOnCommit) DiacriticUtils.strip(raw) else raw
 
-    /** Tắt rehydrate cho Telegram và app ngân hàng */
-    fun configureForTargetPackage(packageName: String?, customPackages: Set<String>) {
+    /** Tự động nhận diện chế độ render & rehydrate theo packageName */
+    fun configureForTargetPackage(
+        packageName: String?,
+        customPackages: Set<String>,
+        useKeyDeleteForBanking: Boolean = false
+    ) {
         val pkg = packageName.orEmpty()
-        useComposingSpan = false
-        allowRehydrate = pkg.isEmpty() || (
-            !customPackages.any { it.equals(pkg, ignoreCase = true) } &&
-            !pkg.contains("bank", ignoreCase = true) &&
-            !pkg.contains("ipay", ignoreCase = true)
+        val isBanking = pkg.isNotEmpty() && (
+            BANKING_PACKAGES.any { it.equals(pkg, ignoreCase = true) } ||
+            pkg.contains("bank", ignoreCase = true) ||
+            pkg.contains("ipay", ignoreCase = true) ||
+            pkg.contains("ewallet", ignoreCase = true) ||
+            pkg.contains("zalopay", ignoreCase = true) ||
+            pkg.contains("momo", ignoreCase = true)
         )
+        val isCustomNonComposing = pkg.isNotEmpty() && customPackages.any { it.equals(pkg, ignoreCase = true) }
+
+        renderMode = when {
+            (isBanking || isCustomNonComposing) && useKeyDeleteForBanking -> RenderMode.COMMITTED_KEY_DELETE
+            else -> RenderMode.COMMITTED
+        }
+        allowRehydrate = pkg.isEmpty() || (!isBanking && !isCustomNonComposing)
     }
 
     data class RingEntry(val rawKeys: String, val rendered: String)
@@ -154,9 +179,10 @@ class VietnameseEngine {
             val handled = native.handleBackspace()
             val afterNative = if (handled) native.currentWord() else ""
             if (handled && afterNative.isNotEmpty()) {
-                renderedOutput = afterNative
+                val keys = rawKeysFor(afterNative)
+                renderedOutput = native.replayKeys(keys).ifEmpty { afterNative }
                 rawChars.clear()
-                rawChars.addAll(rawKeysFor(renderedOutput).toList())
+                rawChars.addAll(keys.toList())
                 if (ic != null) replaceComposingDirect(ic, prevText, renderedOutput)
                 return true
             }
@@ -239,12 +265,12 @@ class VietnameseEngine {
 
     fun reset(ic: InputConnection? = null) {
         if (ic != null && (renderedOutput.isNotEmpty() || rawChars.isNotEmpty())) {
-            if (useComposingSpan) {
+            if (renderMode == RenderMode.COMPOSING) {
                 // Discard active composing span so stale composing text doesn't linger.
                 ic.commitText("", 1)
             } else if (renderedOutput.isNotEmpty()) {
                 // Non-composing mode: text was committed directly, so remove it from editor.
-                ic.deleteSurroundingText(editorTextFor(renderedOutput).length, 0)
+                deleteBackward(ic, editorTextFor(renderedOutput).length)
             }
         }
         lastRawSnapshot = null
@@ -349,6 +375,44 @@ class VietnameseEngine {
         }
     }
 
+    private fun sendKeyDeletes(ic: InputConnection, count: Int) {
+        if (count <= 0) return
+        val now = android.os.SystemClock.uptimeMillis()
+        repeat(count) {
+            ic.sendKeyEvent(
+                android.view.KeyEvent(
+                    now, now,
+                    android.view.KeyEvent.ACTION_DOWN,
+                    android.view.KeyEvent.KEYCODE_DEL,
+                    0, 0,
+                    android.view.KeyCharacterMap.VIRTUAL_KEYBOARD,
+                    0,
+                    android.view.KeyEvent.FLAG_SOFT_KEYBOARD or android.view.KeyEvent.FLAG_KEEP_TOUCH_MODE
+                )
+            )
+            ic.sendKeyEvent(
+                android.view.KeyEvent(
+                    now, now,
+                    android.view.KeyEvent.ACTION_UP,
+                    android.view.KeyEvent.KEYCODE_DEL,
+                    0, 0,
+                    android.view.KeyCharacterMap.VIRTUAL_KEYBOARD,
+                    0,
+                    android.view.KeyEvent.FLAG_SOFT_KEYBOARD or android.view.KeyEvent.FLAG_KEEP_TOUCH_MODE
+                )
+            )
+        }
+    }
+
+    private fun deleteBackward(ic: InputConnection, count: Int) {
+        if (count <= 0) return
+        if (renderMode == RenderMode.COMMITTED_KEY_DELETE) {
+            sendKeyDeletes(ic, count)
+        } else {
+            ic.deleteSurroundingText(count, 0)
+        }
+    }
+
     private fun replaceComposingDirect(ic: InputConnection, prevText: String, newText: String) {
         val prevEditor = editorTextFor(prevText)
         val nextEditor = editorTextFor(newText)
@@ -356,9 +420,9 @@ class VietnameseEngine {
         try {
             if (nextEditor.isEmpty()) {
                 if (prevEditor.isNotEmpty()) {
-                    if (useComposingSpan) ic.commitText("", 1) else ic.deleteSurroundingText(prevEditor.length, 0)
+                    if (renderMode == RenderMode.COMPOSING) ic.commitText("", 1) else deleteBackward(ic, prevEditor.length)
                 }
-            } else if (useComposingSpan) {
+            } else if (renderMode == RenderMode.COMPOSING) {
                 ic.setComposingText(nextEditor, 1)
             } else {
                 var common = 0
@@ -366,7 +430,7 @@ class VietnameseEngine {
                 while (common < maxCommon && prevEditor[common] == nextEditor[common]) common++
                 val delCount = prevEditor.length - common
                 val appendStr = nextEditor.substring(common)
-                if (delCount > 0) ic.deleteSurroundingText(delCount, 0)
+                if (delCount > 0) deleteBackward(ic, delCount)
                 if (appendStr.isNotEmpty()) ic.commitText(appendStr, 1)
             }
         } finally {
@@ -931,6 +995,30 @@ class VietnameseEngine {
 
     companion object {
         const val MAX_WORD_RING_SIZE = 24
+
+        private val BANKING_PACKAGES = setOf(
+            "mobile.acb.com.vn",
+            "com.VCB",
+            "vn.com.techcombank.bb.app",
+            "com.mbmobile",
+            "com.vnpay.bidv",
+            "com.tpb.mb.gprsandroid",
+            "com.vietinbank.ipay",
+            "vn.com.sacombank.ewallet",
+            "com.vib.myvib2",
+            "com.vnpay.vpbankonline",
+            "com.ocb.omniextra",
+            "com.hdbank.retail.mb",
+            "com.eximbank.edigi",
+            "com.msb.mbanking",
+            "vn.com.seabank.mb1",
+            "com.shb.mbanking",
+            "com.scb.mobilebanking",
+            "com.mservice.momotransfer",
+            "vn.com.vng.zalopay",
+            "com.vnpay.ewallet",
+            "vn.com.vnpt.vnptpay"
+        )
 
         fun isValidElongatedVietnameseWord(word: String): Boolean {
             if (word.length < 4) return false

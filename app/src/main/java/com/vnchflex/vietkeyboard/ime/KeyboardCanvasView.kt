@@ -114,7 +114,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
     var langSwitchIconRes: Int = R.drawable.ic_switch_ime_logo
 
     private val density = resources.displayMetrics.density
-    private val scaledDensity = resources.displayMetrics.scaledDensity
+    private val scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)
     private val handler = Handler(Looper.getMainLooper())
 
     private val rows = ArrayList<List<KeySpec>>(5)

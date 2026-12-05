@@ -296,12 +296,16 @@ class VietKeyboardService : InputMethodService() {
         noSuggestionsForField = shouldDisableSuggestions(attribute)
         currentTargetPackage = attribute?.packageName.orEmpty()
         val nonComposingList = prefs.nonComposingPackages
+        val isBanking = isBankingApp(currentTargetPackage)
         val isCustomNonComposing = currentTargetPackage.isNotEmpty() &&
             !isTelegramPackage(currentTargetPackage) &&
             nonComposingList.any { it.equals(currentTargetPackage, ignoreCase = true) }
-        vnEngine.stripAccentsOnCommit = isBankingApp(currentTargetPackage) ||
-            (prefs.bankingNoDeleteMode && isCustomNonComposing)
-        vnEngine.configureForTargetPackage(currentTargetPackage, nonComposingList)
+        vnEngine.stripAccentsOnCommit = false
+        vnEngine.configureForTargetPackage(
+            packageName = currentTargetPackage,
+            customPackages = nonComposingList,
+            useKeyDeleteForBanking = prefs.bankingNoDeleteMode || isBanking || isCustomNonComposing
+        )
         currentTokenBuffer.clear()
         enComposing.clear()
         lastGlideCommittedLength = 0
@@ -744,7 +748,14 @@ class VietKeyboardService : InputMethodService() {
         val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedWord
         val composingLen = if (isVietnameseMode) finishedWord.length else 0
         if (tokenForMacro.isEmpty()) return false
-        if (!macroEngine.tryExpand(ic, c, beforeCursor = tokenForMacro, composingLength = composingLen, displayToken = finishedWord)) {
+        if (!macroEngine.tryExpand(
+                ic, c,
+                beforeCursor = tokenForMacro,
+                composingLength = composingLen,
+                displayToken = finishedWord,
+                useKeyEventDelete = (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE)
+            )
+        ) {
             return false
         }
         currentTokenBuffer.clear()
@@ -889,7 +900,13 @@ class VietKeyboardService : InputMethodService() {
                 if (finishedEn.isNotEmpty()) {
                     recordCommittedWord(finishedEn)
                 }
-                if (prefs.macroEnabled && tokenForMacro.isNotEmpty() && macroEngine.tryExpand(ic, c, beforeCursor = tokenForMacro, displayToken = vnEngine.composingText)) {
+                if (prefs.macroEnabled && tokenForMacro.isNotEmpty() && macroEngine.tryExpand(
+                        ic, c,
+                        beforeCursor = tokenForMacro,
+                        displayToken = vnEngine.composingText,
+                        useKeyEventDelete = (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE)
+                    )
+                ) {
                     justExpandedMacroWithSpace = (c == ' ')
                     trackCommittedChar(c)
                     updateAutoCapitalization()
@@ -922,7 +939,13 @@ class VietKeyboardService : InputMethodService() {
             val composingLen = finishedWord.length
             currentTokenBuffer.clear()
             if (prefs.macroEnabled && tokenForMacro.isNotEmpty() &&
-                macroEngine.tryExpand(ic, c, beforeCursor = tokenForMacro, composingLength = composingLen, displayToken = finishedWord)
+                macroEngine.tryExpand(
+                    ic, c,
+                    beforeCursor = tokenForMacro,
+                    composingLength = composingLen,
+                    displayToken = finishedWord,
+                    useKeyEventDelete = (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE)
+                )
             ) {
                 if (finishedWord.isNotEmpty()) recordCommittedWord(finishedWord)
                 vnEngine.reset() // composing span cleared by tryExpand
@@ -1120,7 +1143,7 @@ class VietKeyboardService : InputMethodService() {
         }
         if (mode == Mode.LETTERS && !isVietnameseMode && enComposing.isNotEmpty()) {
             enComposing.deleteCharAt(enComposing.length - 1)
-            ic.deleteSurroundingText(1, 0)
+            deleteBeforeCursorSmart(ic, 1)
             if (!backspaceRepeating) {
                 updateSuggestions(enComposing.toString())
                 updateAutoCapitalization()
@@ -1143,10 +1166,21 @@ class VietKeyboardService : InputMethodService() {
                 }
             }
         }
-        ic.deleteSurroundingText(1, 0)
+        deleteBeforeCursorSmart(ic, 1)
         if (!backspaceRepeating) {
             updateAutoCapitalization()
             scheduleSuggestionsUpdate("")
+        }
+    }
+
+    private fun deleteBeforeCursorSmart(ic: android.view.inputmethod.InputConnection, count: Int) {
+        if (count <= 0) return
+        if (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE) {
+            repeat(count) {
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+            }
+        } else {
+            ic.deleteSurroundingText(count, 0)
         }
     }
 

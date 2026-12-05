@@ -4,6 +4,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
+
+---
+
 ## [1.3.0] — Non-Composing Apps, Chuẩn hóa đặt dấu chánh tả, Macro Hot Reload & Logo mới (`d48e125`)
 
 ### Added & Improved (Tính năng mới & Cải thiện)
@@ -31,6 +48,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
+
+---
+
 ## [1.2.0] — Kiến trúc Gboard 1-Canvas 120FPS & Đa chạm độc lập (`8a5dd8b`)
 
 ### Added & Changed (Tính năng mới & Tái cấu trúc)
@@ -40,6 +74,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
   - **Dọn sạch tàn tích `ViewGroup` cũ**: Xóa `GboardKeyButton.kt`, `GlideTypingOverlayView.kt`, các panel XML cũ (`panel_letters`, `panel_symbols1`, `panel_symbols2`), `bindKeys()` và `letterButtons`.
 - **Nạp model `.onnx` tùy chỉnh trong Cài đặt (`SettingsActivity` → *Nâng cao*)**:
   - Cho phép chọn file `vi_corrector.onnx` từ bộ nhớ điện thoại hoặc khôi phục về model mặc định.
+
+---
+
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
 
 ---
 
@@ -62,6 +113,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
+
+---
+
 
 ## [Unreleased / Latest] — Bố cục Gboard gọn gàng, Space rộng & Voice Typing
 
@@ -77,6 +145,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
+
+---
+
 
 ## [Unreleased / Latest] — Tối ưu phím Space, SuggestionEngine & Icon English
 
@@ -89,6 +174,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
   - Dựng sẵn cây Trie (`ensureTrieBuilt()`) trên luồng nền ngay trong `init`.
 - **Icon chuyển ngôn ngữ English (`vncharkey_logo`)**:
   - Thêm VectorDrawable `ic_lang_vncharkey_e.xml` và tự động chuyển đổi giữa `ic_lang_vncharkey_logo` (Tiếng Việt) và `ic_lang_vncharkey_e` (English).
+
+---
+
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
 
 ---
 
@@ -112,6 +214,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
+
+---
+
 
 ## [Previous] — Gboard Clipboard & Local VersionCode (`6af3027`)
 
@@ -121,6 +240,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
   - Thêm `ClipboardPanelController` hiển thị panel clipboard ngay trong bàn phím với thanh tiêu đề (`←`, `Switch` bật/tắt, nút chỉnh sửa `✎`), thẻ onboarding khi tắt, mẹo sử dụng khi trống, và lưới thẻ **2 cột** (chạm để dán, nhấn giữ để ghim, chế độ chỉnh sửa để ghim/xóa).
 - **Đồng bộ `versionCode` khi build local** (`app/build.gradle.kts`):
   - Hỗ trợ `-PversionCode=<N>`, `GITHUB_RUN_NUMBER` trên CI, và fallback `100 + git rev-list --count HEAD` khi build local để tránh lỗi downgrade khi cài lên điện thoại.
+
+---
+
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
 
 ---
 
@@ -138,6 +274,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
   - **Loại bỏ IPC `getTextBeforeCursor` khi nhấn Space**: Dùng `trackCommittedChar()` nội bộ cho `doubleSpacePeriod`.
   - **Tách luồng gợi ý & học từ**: Debounce `scheduleSuggestionsUpdate()` (25ms) và chạy `recordCommittedWord()` trên `suggestionExecutor`.
 - **Unit Test**: Thêm `testImplementation("junit:junit:4.13.2")` vào `app/build.gradle.kts`.
+
+---
+
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
 
 ---
 
@@ -161,6 +314,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
+
+---
+
 
 ## Tối ưu hiệu năng & Độ trễ (Low-Latency)
 
@@ -170,6 +340,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
   - Cache dữ liệu `MacroStore` và `PersonalDictionaryStore` trong bộ nhớ.
   - Tăng tốc độ phản hồi khi nhấn giữ `Backspace` và giảm độ trễ popup phím.
 - **Sửa lỗi Backspace lặp chữ** (`869abc9`): Khắc phục lỗi rehydrate làm nhân đôi composing text khi xóa.
+
+---
+
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
 
 ---
 
@@ -186,6 +373,23 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
   - Bấm phím ngôn ngữ để chuyển nhanh VN/EN; nhấn giữ `Space` để mở hộp thoại chọn IME hệ thống.
   - Tự động khôi phục từ tiếng Anh khi gõ nhầm dấu Telex.
 - **Long-press ký tự phụ kiểu Gboard** (`b7730c3`, `41649d9`): Nhấn giữ phím để hiện bảng ký tự phụ và trượt ngón tay để chọn.
+
+---
+
+## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Chế độ `RenderMode.COMMITTED_KEY_DELETE` cho Banking App & WebView khó tính** (`VietnameseEngine`, `VietKeyboardService`, `MacroEngine`):
+  - Mở rộng `VietnameseEngine` với `enum class RenderMode` (`COMPOSING`, `COMMITTED`, `COMMITTED_KEY_DELETE`), giữ `useComposingSpan` tương thích ngược.
+  - Kết hợp thuật toán **Common Prefix Diffing** với gửi `KeyEvent(KEYCODE_DEL)` thay cho `deleteSurroundingText()` trên các app ngân hàng (`BANKING_PACKAGES`: ACB, VCB, Techcombank, MB, BIDV, TPBank, VietinBank, Sacombank, VIB, VPBank, MoMo, ZaloPay...) và các app trong danh sách tùy chỉnh (`nonComposingPackages`).
+  - Hỗ trợ xóa bằng `KEYCODE_DEL` đồng bộ khi bấm `Backspace` (`deleteBeforeCursorSmart`) và khi bung từ viết tắt (`MacroEngine.tryExpand(..., useKeyEventDelete)`).
+- **Giới hạn `fontScale` tối đa `1.25f`** (`KeyboardCanvasView`):
+  - Giới hạn `scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)` để chữ trên phím không bị tràn khi máy bật cỡ chữ hệ thống lớn.
+- **Cập nhật nhãn Cài đặt** (`SettingsActivity`):
+  - Đổi tên mục cấu hình thành *"App dùng chế độ tương thích (xóa bằng KEYCODE_DEL)"*.
+
+### Fixed (Sửa lỗi)
+- **Đặt lại vị trí dấu thanh sau `Backspace` ở nhánh native** (`VietnameseEngine`): Gọi `native.replayKeys(keys)` khi từ thay đổi độ dài để giữ đúng chuẩn đặt dấu.
 
 ---
 
