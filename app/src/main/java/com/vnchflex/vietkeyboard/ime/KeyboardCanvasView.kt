@@ -396,10 +396,26 @@ class KeyboardCanvasView @JvmOverloads constructor(
             when (key.role) {
                 KeyRole.SHIFT -> {
                     val d = if (isShifted || isCapsLock) drawableShiftFilled else drawableShift
-                    drawCenteredDrawable(canvas, d, r, 24f * density, textColor)
+                    val iconSize = 28f * density
+                    drawCenteredDrawable(canvas, d, r, iconSize, textColor)
+                    if (isCapsLock) {
+                        val barW = 14f * density
+                        val barH = 2.4f * density
+                        val barTop = r.centerY() + iconSize * 0.42f
+                        primaryTextPaint.color = textColor
+                        canvas.drawRoundRect(
+                            r.centerX() - barW / 2f,
+                            barTop,
+                            r.centerX() + barW / 2f,
+                            barTop + barH,
+                            barH / 2f,
+                            barH / 2f,
+                            primaryTextPaint
+                        )
+                    }
                 }
                 KeyRole.BACKSPACE -> {
-                    drawCenteredDrawable(canvas, drawableBackspace, r, 24f * density, textColor)
+                    drawCenteredDrawable(canvas, drawableBackspace, r, 28f * density, textColor)
                 }
                 KeyRole.ENTER -> {
                     drawCenteredDrawable(canvas, drawableEnter, r, 22f * density, Color.WHITE)
