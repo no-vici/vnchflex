@@ -207,8 +207,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
             cachedLangIconRes = langSwitchIconRes
             drawableLangIcon = ContextCompat.getDrawable(context, langSwitchIconRes)?.mutate()
         }
-        val letterRowH = (52f * density * keyHeightScale).toInt()
-        val numRowH = (44f * density * keyHeightScale).toInt()
+        val letterRowH = (58f * density * keyHeightScale).toInt()
+        val numRowH = (48f * density * keyHeightScale).toInt()
         val hasNumRow = (page == Page.LETTERS && showNumberRow)
         val targetH = (if (hasNumRow) numRowH else 0) + (letterRowH * 4) + (8f * density).toInt()
         layoutParams?.let { lp ->
@@ -227,8 +227,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
-        val letterRowH = (52f * density * keyHeightScale).toInt()
-        val numRowH = (44f * density * keyHeightScale).toInt()
+        val letterRowH = (58f * density * keyHeightScale).toInt()
+        val numRowH = (48f * density * keyHeightScale).toInt()
         val hasNumRow = (page == Page.LETTERS && showNumberRow)
         val totalH = (if (hasNumRow) numRowH else 0) + (letterRowH * 4) + (8f * density).toInt()
         setMeasuredDimension(w, totalH)
