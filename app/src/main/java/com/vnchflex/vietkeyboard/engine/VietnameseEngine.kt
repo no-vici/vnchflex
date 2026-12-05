@@ -54,7 +54,7 @@ class VietnameseEngine {
     fun close() {
         nativeEngine?.close()
     }
-    var renderMode: RenderMode = RenderMode.COMMITTED
+    var renderMode: RenderMode = RenderMode.COMPOSING
 
     /** Giữ tương thích ngược với Unit Test & code cũ */
     var useComposingSpan: Boolean
@@ -80,7 +80,8 @@ class VietnameseEngine {
 
         renderMode = when {
             isCustomNonComposing && useKeyDeleteForBanking -> RenderMode.COMMITTED_KEY_DELETE
-            else -> RenderMode.COMMITTED
+            isCustomNonComposing -> RenderMode.COMMITTED
+            else -> RenderMode.COMPOSING
         }
         allowRehydrate = pkg.isEmpty() || !isCustomNonComposing
     }

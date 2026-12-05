@@ -295,8 +295,10 @@ class EngineAndGlideTest {
         assertTrue(VietnameseEngine.isValidElongatedVietnameseWord("trờiiii"))
         assertTrue(!VietnameseEngine.isValidElongatedVietnameseWord("aaaaa"))
 
-        // 10. Non-composing mặc định (không gạch chân như Gboard) nhưng vẫn rehydrate được
-        val gboardEngine = VietnameseEngine()
+        // 10. Chế độ COMMITTED (không gạch chân) vẫn rehydrate được
+        val gboardEngine = VietnameseEngine().apply {
+            renderMode = VietnameseEngine.RenderMode.COMMITTED
+        }
         val gboardRec = RecordingInputConnection()
         assertTrue(!gboardEngine.useComposingSpan)
         assertTrue(gboardEngine.allowRehydrate)
