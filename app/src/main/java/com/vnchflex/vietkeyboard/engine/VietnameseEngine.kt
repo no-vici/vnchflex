@@ -76,21 +76,13 @@ class VietnameseEngine {
         useKeyDeleteForBanking: Boolean = false
     ) {
         val pkg = packageName.orEmpty()
-        val isBanking = pkg.isNotEmpty() && (
-            BANKING_PACKAGES.any { it.equals(pkg, ignoreCase = true) } ||
-            pkg.contains("bank", ignoreCase = true) ||
-            pkg.contains("ipay", ignoreCase = true) ||
-            pkg.contains("ewallet", ignoreCase = true) ||
-            pkg.contains("zalopay", ignoreCase = true) ||
-            pkg.contains("momo", ignoreCase = true)
-        )
         val isCustomNonComposing = pkg.isNotEmpty() && customPackages.any { it.equals(pkg, ignoreCase = true) }
 
         renderMode = when {
-            (isBanking || isCustomNonComposing) && useKeyDeleteForBanking -> RenderMode.COMMITTED_KEY_DELETE
+            isCustomNonComposing && useKeyDeleteForBanking -> RenderMode.COMMITTED_KEY_DELETE
             else -> RenderMode.COMMITTED
         }
-        allowRehydrate = pkg.isEmpty() || (!isBanking && !isCustomNonComposing)
+        allowRehydrate = pkg.isEmpty() || !isCustomNonComposing
     }
 
     data class RingEntry(val rawKeys: String, val rendered: String)

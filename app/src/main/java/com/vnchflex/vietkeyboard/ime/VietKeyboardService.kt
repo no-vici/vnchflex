@@ -305,7 +305,7 @@ class VietKeyboardService : InputMethodService() {
         vnEngine.configureForTargetPackage(
             packageName = currentTargetPackage,
             customPackages = nonComposingList,
-            useKeyDeleteForBanking = prefs.bankingNoDeleteMode || isBanking || isCustomNonComposing
+            useKeyDeleteForBanking = prefs.bankingNoDeleteMode
         )
         currentTokenBuffer.clear()
         touchNeighbors.clear()
