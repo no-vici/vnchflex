@@ -112,6 +112,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
     var enableGestureDelete: Boolean = true
     var popupOnKeypress: Boolean = true
     var langSwitchIconRes: Int = R.drawable.ic_switch_ime_logo
+    var lastTouchNeighbor: Char? = null
 
     private val density = resources.displayMetrics.density
     private val scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)
@@ -841,6 +842,11 @@ class KeyboardCanvasView @JvmOverloads constructor(
     private fun handlePointerUp(tracker: PointerTracker) {
         tracker.longPressRunnable?.let { handler.removeCallbacks(it) }
         val downKey = tracker.downKey
+        lastTouchNeighbor = if (downKey?.role == KeyRole.CHAR) {
+            findNearestNeighborChar(tracker.lastX, tracker.lastY, downKey)
+        } else {
+            null
+        }
 
         if (activeAltOptions != null && tracker.longPressTriggered) {
             val chosen = activeAltOptions?.getOrNull(activeAltSelectedIdx)
@@ -920,6 +926,24 @@ class KeyboardCanvasView @JvmOverloads constructor(
             out[i * 2 + 1] = ((py - minY) / spanY).coerceIn(0f, 1f)
         }
         return out
+    }
+
+    private fun findNearestNeighborChar(x: Float, y: Float, primaryKey: KeySpec): Char? {
+        val maxDistSq = (primaryKey.rect.width() * 1.25f).let { it * it }
+        var bestChar: Char? = null
+        var bestDistSq = maxDistSq
+        for (key in allKeys) {
+            if (key === primaryKey || key.role != KeyRole.CHAR) continue
+            val ch = key.primaryLabel.firstOrNull()?.lowercaseChar() ?: continue
+            val dx = x - key.rect.centerX()
+            val dy = y - key.rect.centerY()
+            val dSq = dx * dx + dy * dy
+            if (dSq < bestDistSq) {
+                bestDistSq = dSq
+                bestChar = ch
+            }
+        }
+        return bestChar
     }
 
     private fun stopBackspaceRepeat() {

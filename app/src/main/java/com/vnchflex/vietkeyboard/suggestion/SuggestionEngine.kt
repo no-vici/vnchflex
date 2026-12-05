@@ -707,6 +707,7 @@ class SuggestionEngine(context: Context? = null) {
         limit: Int = 3,
         includeEmoji: Boolean = true,
         macroPreview: String? = null,
+        touchNeighbors: List<Char?> = emptyList(),
     ): List<String> {
         val q = prefix.trim()
         if (q.isEmpty()) return emptyList()
@@ -782,11 +783,22 @@ class SuggestionEngine(context: Context? = null) {
                         candStripped.startsWith(strippedQuery) -> 100
                         else -> 45 // Spatial neighbor match
                     }
+                    val touchNeighborBoost = if (
+                        touchNeighbors.isNotEmpty() &&
+                        !candStripped.startsWith(strippedQuery) &&
+                        candStripped.length >= strippedQuery.length
+                    ) {
+                        val matchedTouch = strippedQuery.indices.any { i ->
+                            candStripped[i] != strippedQuery[i] &&
+                                candStripped[i] == touchNeighbors.getOrNull(i)?.lowercaseChar()
+                        }
+                        if (matchedTouch) 120 else 0
+                    } else 0
                     val contextBoost = (contextualFollowers[candidate] ?: 0) * 120
                     val userBoost = (userUnigramCounts[candidate] ?: 0) * 15
                     val baseWeight = coreUnigramWeights[candidate] ?: 50
                     val lengthPenalty = (candidate.length - lower.length).coerceAtLeast(0) * 4
-                    val totalScore = exactPrefixBoost + contextBoost + userBoost + baseWeight - lengthPenalty
+                    val totalScore = exactPrefixBoost + touchNeighborBoost + contextBoost + userBoost + baseWeight - lengthPenalty
                     candidate to totalScore
                 }
                 .sortedByDescending { it.second }

@@ -53,6 +53,7 @@ class VietKeyboardService : InputMethodService() {
     private var isVietnameseMode = true
     private val enComposing = StringBuilder()
     private val currentTokenBuffer = StringBuilder()
+    private val touchNeighbors = mutableListOf<Char?>()
     private lateinit var clipboardStore: ClipboardStore
     private var clipboardPanelController: ClipboardPanelController? = null
     private var isClipboardPanelOpen = false
@@ -307,6 +308,7 @@ class VietKeyboardService : InputMethodService() {
             useKeyDeleteForBanking = prefs.bankingNoDeleteMode || isBanking || isCustomNonComposing
         )
         currentTokenBuffer.clear()
+        touchNeighbors.clear()
         enComposing.clear()
         lastGlideCommittedLength = 0
         justExpandedMacroWithSpace = false
@@ -484,6 +486,7 @@ class VietKeyboardService : InputMethodService() {
                     markOwnIcEdit()
                     ic.commitText("", 1)
                     currentTokenBuffer.clear()
+        touchNeighbors.clear()
                     justExpandedMacroWithSpace = false
                     updateAutoCapitalization()
                     updateSuggestions("")
@@ -695,6 +698,7 @@ class VietKeyboardService : InputMethodService() {
                             markOwnIcEdit()
                             ic.commitText("", 1)
                             currentTokenBuffer.clear()
+        touchNeighbors.clear()
                             justExpandedMacroWithSpace = false
                             updateAutoCapitalization()
                             updateSuggestions("")
@@ -759,6 +763,7 @@ class VietKeyboardService : InputMethodService() {
             return false
         }
         currentTokenBuffer.clear()
+        touchNeighbors.clear()
         enComposing.clear()
         if (finishedWord.isNotEmpty()) recordCommittedWord(finishedWord)
         if (isVietnameseMode) vnEngine.reset()
@@ -897,6 +902,7 @@ class VietKeyboardService : InputMethodService() {
                 val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedEn
                 enComposing.clear()
                 currentTokenBuffer.clear()
+        touchNeighbors.clear()
                 if (finishedEn.isNotEmpty()) {
                     recordCommittedWord(finishedEn)
                 }
@@ -926,6 +932,7 @@ class VietKeyboardService : InputMethodService() {
             } else {
                 enComposing.clear()
                 currentTokenBuffer.clear()
+        touchNeighbors.clear()
             }
             ic.commitText(c.toString(), 1)
             trackCommittedChar(c)
@@ -938,6 +945,7 @@ class VietKeyboardService : InputMethodService() {
             val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedWord
             val composingLen = finishedWord.length
             currentTokenBuffer.clear()
+        touchNeighbors.clear()
             if (prefs.macroEnabled && tokenForMacro.isNotEmpty() &&
                 macroEngine.tryExpand(
                     ic, c,
@@ -1003,6 +1011,7 @@ class VietKeyboardService : InputMethodService() {
             currentTokenBuffer.append(c)
         } else {
             currentTokenBuffer.clear()
+        touchNeighbors.clear()
         }
         trackCommittedChar(c)
         scheduleSuggestionsUpdate(vnEngine.composingText)
@@ -1021,6 +1030,7 @@ class VietKeyboardService : InputMethodService() {
             currentTokenBuffer.append(text)
         } else {
             currentTokenBuffer.clear()
+        touchNeighbors.clear()
         }
         trackCommittedChar(text.lastOrNull())
         updateAutoCapitalization()
@@ -1057,6 +1067,7 @@ class VietKeyboardService : InputMethodService() {
             vnEngine.reset()
             enComposing.clear()
             currentTokenBuffer.clear()
+        touchNeighbors.clear()
             lastGlideCommittedLength = 0
             lastAutoCorrection = null
             ic.commitText("", 1)
@@ -1068,6 +1079,7 @@ class VietKeyboardService : InputMethodService() {
         }
         if (lastGlideCommittedLength > 0 && !backspaceRepeating) {
             currentTokenBuffer.clear()
+        touchNeighbors.clear()
         } else if (currentTokenBuffer.isNotEmpty()) {
             currentTokenBuffer.deleteCharAt(currentTokenBuffer.length - 1)
         }
@@ -1543,6 +1555,7 @@ class VietKeyboardService : InputMethodService() {
 
     private fun deleteWordBeforeCursor() {
         currentTokenBuffer.clear()
+        touchNeighbors.clear()
         justExpandedMacroWithSpace = false
         val ic = currentInputConnection ?: return
         markOwnIcEdit()
@@ -1563,6 +1576,7 @@ class VietKeyboardService : InputMethodService() {
 
     private fun onEnter() {
         currentTokenBuffer.clear()
+        touchNeighbors.clear()
         justExpandedMacroWithSpace = false
         lastGlideCommittedLength = 0
         trackCommittedChar('\n')
@@ -1936,6 +1950,7 @@ class VietKeyboardService : InputMethodService() {
                 limit = 3,
                 includeEmoji = prefs.showEmojiSuggestions,
                 macroPreview = macroPreview,
+                touchNeighbors = touchNeighbors.toList(),
             )
             prefs.nextWordSuggestions -> suggestionEngine.suggestNextWord(
                 prevWord1 = prevCommittedWord1,
@@ -1980,6 +1995,7 @@ class VietKeyboardService : InputMethodService() {
 
     private fun acceptSuggestion(word: String) {
         currentTokenBuffer.clear()
+        touchNeighbors.clear()
         justExpandedMacroWithSpace = false
         val ic = currentInputConnection ?: return
         markOwnIcEdit()
@@ -2146,6 +2162,7 @@ class VietKeyboardService : InputMethodService() {
                 }
                 enComposing.clear()
                 currentTokenBuffer.clear()
+        touchNeighbors.clear()
                 updateSuggestions("")
                 return
             }
@@ -2154,6 +2171,7 @@ class VietKeyboardService : InputMethodService() {
             }
             enComposing.clear()
             currentTokenBuffer.clear()
+        touchNeighbors.clear()
             syncContextFromEditor()
             updateSuggestions("")
         } finally {
