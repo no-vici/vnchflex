@@ -328,8 +328,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
 
     private fun layoutKeyRects(totalW: Int, totalH: Int) {
         if (totalW <= 0 || totalH <= 0 || rows.isEmpty()) return
-        val letterRowH = 46f * density * keyHeightScale
-        val numRowH = 40f * density * keyHeightScale
+        val letterRowH = 58f * density * keyHeightScale
+        val numRowH = 48f * density * keyHeightScale
         val gapX = 2.5f * density
         val gapY = 3.5f * density
         var curY = 2f * density

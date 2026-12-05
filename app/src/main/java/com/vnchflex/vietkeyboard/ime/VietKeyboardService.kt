@@ -172,6 +172,25 @@ class VietKeyboardService : InputMethodService() {
 
     override fun onCreateInputView(): View {
         val view = layoutInflater.inflate(R.layout.keyboard_view, null)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val density = resources.displayMetrics.density
+            val baseHPad = (3 * density).toInt()
+            val topPad = (3 * density).toInt()
+            val sidePad = (resources.displayMetrics.widthPixels * 0.16f).toInt()
+            val userBottomPad = (prefs.bottomPaddingDp * density).toInt()
+            val navBottom = if (prefs.bottomPaddingDp == 0) {
+                0
+            } else {
+                insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+            }
+            val finalBottom = maxOf(userBottomPad, navBottom)
+            when (prefs.oneHandedMode) {
+                "left" -> v.setPadding(baseHPad, topPad, sidePad, finalBottom)
+                "right" -> v.setPadding(sidePad, topPad, baseHPad, finalBottom)
+                else -> v.setPadding(baseHPad, topPad, baseHPad, finalBottom)
+            }
+            androidx.core.view.WindowInsetsCompat.CONSUMED
+        }
         keyboardView = view
         topStripContainer = view.findViewById(R.id.top_strip_container)
         suggestionBar = view.findViewById(R.id.suggestion_bar)
@@ -389,6 +408,7 @@ class VietKeyboardService : InputMethodService() {
             "right" -> root.setPadding(sidePad, topPad, baseHPad, bottomPad)
             else -> root.setPadding(baseHPad, topPad, baseHPad, bottomPad)
         }
+        androidx.core.view.ViewCompat.requestApplyInsets(root)
         val scale = prefs.keyHeightScale()
 
         canvasView?.let { cv ->
