@@ -66,7 +66,7 @@ class VietnameseEngine {
     fun close() {
         nativeEngine?.close()
     }
-    var renderMode: RenderMode = RenderMode.COMPOSING
+    var renderMode: RenderMode = RenderMode.COMMITTED
 
     /** Giữ tương thích ngược với Unit Test & code cũ */
     var useComposingSpan: Boolean
@@ -108,10 +108,9 @@ class VietnameseEngine {
         renderMode = when {
             isWebViewWallet && useKeyDeleteForBanking -> RenderMode.COMMITTED_KEY_DELAYED
             isBanking && useKeyDeleteForBanking -> RenderMode.COMMITTED_KEY_DELETE
-            isBanking || isWebViewWallet || isCustomNonComposing -> RenderMode.COMMITTED
-            else -> RenderMode.COMPOSING
+            else -> RenderMode.COMMITTED
         }
-        allowRehydrate = pkg.isEmpty() || (!isBanking && !isWebViewWallet && !isCustomNonComposing)
+        allowRehydrate = pkg.isEmpty() || (!isBanking && !isWebViewWallet)
     }
 
     data class RingEntry(val rawKeys: String, val rendered: String)

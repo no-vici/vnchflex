@@ -770,12 +770,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 val dx = mx - tracker.spaceSwipeAnchorX
                 val rawSteps = (dx / stepPx).toInt()
                 if (rawSteps != 0) {
-                    pendingSpaceSteps += rawSteps
                     tracker.spaceSwipeAnchorX += rawSteps * stepPx
-                    if (!spaceFlushScheduled) {
-                        spaceFlushScheduled = true
-                        handler.postDelayed(flushSpaceSwipeRunnable, 28L)
-                    }
+                    onSpaceCursorMove?.invoke(rawSteps)
                 }
             }
             return
