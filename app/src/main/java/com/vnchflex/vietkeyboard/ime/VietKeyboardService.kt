@@ -1974,6 +1974,20 @@ class VietKeyboardService : InputMethodService() {
             )
             else -> emptyList()
         }
+        canvasView?.prioritizedNextChars = if (prefix.isNotEmpty() && suggestions.isNotEmpty()) {
+            val pLen = com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(prefix.trim()).length
+            buildSet {
+                for (word in suggestions) {
+                    val stripped = com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(word).lowercase()
+                    if (stripped.length > pLen) {
+                        val nextCh = stripped[pLen]
+                        if (nextCh in 'a'..'z') add(nextCh)
+                    }
+                }
+            }
+        } else {
+            emptySet()
+        }
 
         val key = prefix + "\u0001" + prevCommittedWord2 + "\u0001" + prevCommittedWord1 + "\u0001" + suggestions.joinToString("\u0002")
         if (key == lastSuggestionKey) return

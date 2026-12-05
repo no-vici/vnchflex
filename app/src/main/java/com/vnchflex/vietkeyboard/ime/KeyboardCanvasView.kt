@@ -114,6 +114,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
     var langSwitchIconRes: Int = R.drawable.ic_switch_ime_logo
     var dotKeySymbol: String = "."
     var lastTouchNeighbor: Char? = null
+    var prioritizedNextChars: Set<Char> = emptySet()
 
     private val density = resources.displayMetrics.density
     private val scaledDensity = resources.displayMetrics.scaledDensity.coerceAtMost(density * 1.25f)
@@ -559,6 +560,22 @@ class KeyboardCanvasView @JvmOverloads constructor(
     }
 
     private fun findKeyAt(x: Float, y: Float): KeySpec? {
+        if (prioritizedNextChars.isNotEmpty() && page == Page.LETTERS) {
+            val padX = 6f * density
+            val padY = 4f * density
+            for (i in 0 until allKeys.size) {
+                val k = allKeys[i]
+                if (k.role == KeyRole.CHAR) {
+                    val ch = k.primaryLabel.firstOrNull()?.lowercaseChar()
+                    if (ch != null && ch in prioritizedNextChars &&
+                        x >= k.rect.left - padX && x <= k.rect.right + padX &&
+                        y >= k.rect.top - padY && y <= k.rect.bottom + padY
+                    ) {
+                        return k
+                    }
+                }
+            }
+        }
         for (i in 0 until allKeys.size) {
             val k = allKeys[i]
             if (k.hitRect.contains(x, y)) return k
