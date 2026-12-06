@@ -208,6 +208,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
     private var cachedLangIconRes: Int = 0
 
     init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+        contentDescription = "Bàn phím"
         drawableShift = ContextCompat.getDrawable(context, R.drawable.ic_key_shift)?.mutate()
         drawableShiftFilled = ContextCompat.getDrawable(context, R.drawable.ic_key_shift_filled)?.mutate()
         drawableBackspace = ContextCompat.getDrawable(context, R.drawable.ic_key_backspace)?.mutate()

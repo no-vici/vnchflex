@@ -112,6 +112,10 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // v1.6 Material You: áp dụng Dynamic Color cho activity khi thiết bị hỗ trợ (Android 12+) + chủ đề material_you.
+        if (KeyboardPreferences(this).themeMode == "material_you") {
+            com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this)
+        }
         setContentView(R.layout.activity_settings)
         findViewById<View>(android.R.id.content)?.let { root ->
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
