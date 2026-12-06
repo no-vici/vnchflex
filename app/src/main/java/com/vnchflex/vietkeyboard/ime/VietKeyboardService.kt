@@ -2050,6 +2050,7 @@ class VietKeyboardService : InputMethodService() {
         val bar = suggestionBar ?: return
         if (suggestionSlots.isEmpty()) initSuggestionSlots()
         if (!prefs.showSuggestionStrip || mode != Mode.LETTERS) {
+            canvasView?.prioritizedNextChars = emptySet()
             if (lastSuggestionKey != null) {
                 suggestionSlots.forEach { it.visibility = View.INVISIBLE; it.text = "" }
                 suggestionDividers.forEach { it.visibility = View.INVISIBLE }
@@ -2122,8 +2123,9 @@ class VietKeyboardService : InputMethodService() {
         prevWord1: String,
         prevWord2: String,
     ) {
-        if (suggestionBar == null || suggestionSlots.isEmpty()) return
+        // set prioritizedNextChars trước khi check suggestion bar/slots (không bỏ mất dynamic hit-target)
         canvasView?.prioritizedNextChars = nextChars
+        if (suggestionBar == null || suggestionSlots.isEmpty()) return
 
         val key = prefix + "\u0001" + prevWord2 + "\u0001" + prevWord1 + "\u0001" + suggestions.joinToString("\u0002")
         if (key == lastSuggestionKey) return
