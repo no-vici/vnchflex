@@ -270,7 +270,7 @@ class VietKeyboardService : InputMethodService() {
                 val (word, isVariant) = item
                 val cased = if (shiftState == ShiftState.CAPS_LOCK) word.uppercase() else word
                 tv.text = cased
-                tv.setTextColor(if (!isVariant && i == 0) getColor(R.color.suggestion_primary) else getColor(R.color.key_text))
+                tv.setTextColor(if (!isVariant && i == 0) suggestionAccentColor() else getColor(R.color.key_text))
                 tv.setTypeface(null, if (!isVariant && i == 0) Typeface.BOLD else Typeface.NORMAL)
                 tv.setOnClickListener {
                     performKeyFeedback(tv)
@@ -392,6 +392,13 @@ class VietKeyboardService : InputMethodService() {
         if (::onnxCorrector.isInitialized) {
             onnxCorrector.modernOrthography = prefs.modernOrthography
         }
+    }
+
+    /** v1.6 Material You: accent suggestion; giữ Gboard palette, chỉ accent dynamic khi material_you. */
+    private fun suggestionAccentColor(): Int {
+        return if (prefs.themeMode == "material_you") {
+            materialAccentOrNull() ?: getColor(R.color.suggestion_primary)
+        } else getColor(R.color.suggestion_primary)
     }
 
     /** v1.6 Material You: chỉ accent động, giữ Gboard palette cho keys. null -> accent Gboard mặc định. */
@@ -1491,50 +1498,60 @@ class VietKeyboardService : InputMethodService() {
         altAnchor = null
     }
 
+    /** v1.6 Full emoji keyboard: PopupWindow + scrollable GridView + emoji.json (3.963 emoji). */
+    private var emojiListCache: List<String>? = null
+    private fun loadEmojiList(): List<String> {
+        emojiListCache?.let { return it }
+        val list = try {
+            val raw = assets.open("emoji.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val arr = org.json.JSONArray(raw)
+            buildList(arr.length()) {
+                for (i in 0 until arr.length()) {
+                    val e = arr.optJSONObject(i)?.optString("emoji", "").orEmpty()
+                    if (e.isNotEmpty()) add(e)
+                }
+            }
+        } catch (_: Throwable) { emptyList() }
+        emojiListCache = list
+        return list
+    }
+
     private fun showEmojiPickerPopup(anchor: View) {
         dismissKeyPopup()
         dismissAltPopup()
         val density = resources.displayMetrics.density
-        val emojis = listOf(
-            "😊", "😂", "🤣", "❤️", "😍", "🥰", "😘", "😭",
-            "😢", "😅", "😎", "🤔", "😴", "😡", "🥵", "🥶",
-            "👍", "👎", "👌", "🙏", "👏", "🤝", "✌️", "💪",
-            "🔥", "✨", "🎉", "🎂", "🎁", "⭐", "💯", "🎶",
-            "🍺", "🍻", "☕", "🍵", "🍚", "🍜", "🍰", "🍷",
-            "☔", "☀️", "🌤️", "🌧️", "🌸", "🐶", "🐱", "🏠",
-            "🚗", "✈️", "📱", "💻", "📷", "📚", "💰", "⏰"
-        )
-        val grid = android.widget.GridLayout(this).apply {
-            columnCount = 8
-            setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
+        val emojis = loadEmojiList().ifEmpty {
+            listOf("😊", "😂", "🤣", "❤️", "😍", "👍", "🎉", "🔥")
         }
+        val cellSize = (44 * density).toInt()
         var popupRef: PopupWindow? = null
-        val cellSize = (40 * density).toInt()
-        for (emoji in emojis) {
-            val tv = TextView(this).apply {
-                text = emoji
-                textSize = 22f
-                gravity = android.view.Gravity.CENTER
-                layoutParams = android.widget.GridLayout.LayoutParams().apply {
-                    width = cellSize
-                    height = cellSize
-                }
-                setOnClickListener {
+
+        val adapter = android.widget.ArrayAdapter<String>(
+            this,
+            android.R.layout.simple_list_item_1,
+            emojis
+        )
+        val gridView = android.widget.GridView(this).apply {
+            numColumns = 8
+            stretchMode = android.widget.GridView.STRETCH_COLUMN_WIDTH
+            horizontalSpacing = (2 * density).toInt()
+            verticalSpacing = (2 * density).toInt()
+            setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
+            setBackgroundColor(getColor(R.color.keyboard_bg))
+            this.adapter = adapter
+            setOnItemClickListener { _, _, position, _ ->
+                val emoji = emojis.getOrNull(position).orEmpty()
+                if (emoji.isNotEmpty()) {
                     performKeyFeedback(this)
                     commitRaw(emoji)
                     popupRef?.dismiss()
                 }
             }
-            grid.addView(tv)
         }
-        val scroll = android.widget.ScrollView(this).apply {
-            addView(grid)
-            setBackgroundColor(getColor(R.color.keyboard_bg))
-            elevation = 8 * density
-        }
-        val widthPx = (336 * density).toInt()
-        val heightPx = (210 * density).toInt()
-        val popup = PopupWindow(scroll, widthPx, heightPx, false).apply {
+
+        val widthPx = (360 * density).toInt()
+        val heightPx = (280 * density).toInt()
+        val popup = PopupWindow(gridView, widthPx, heightPx, false).apply {
             isOutsideTouchable = true
             isTouchable = true
         }
@@ -2115,7 +2132,7 @@ class VietKeyboardService : InputMethodService() {
                 val isPrimaryCenter = (i == 1 && prefix.isNotEmpty()) || (macroPreview != null && word == macroPreview)
                 tv.text = word
                 tv.setTextColor(
-                    if (isPrimaryCenter) getColor(R.color.suggestion_primary)
+                    if (isPrimaryCenter) suggestionAccentColor()
                     else getColor(R.color.key_text)
                 )
                 tv.setTypeface(null, if (isPrimaryCenter) Typeface.BOLD else Typeface.NORMAL)
