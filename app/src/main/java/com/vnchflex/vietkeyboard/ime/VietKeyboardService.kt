@@ -1498,42 +1498,33 @@ class VietKeyboardService : InputMethodService() {
         altAnchor = null
     }
 
-    /** v1.6 Full emoji keyboard: PopupWindow + scrollable GridView + emoji.json (3.963 emoji). */
-    private var emojiListCache: List<String>? = null
-    private fun loadEmojiList(): List<String> {
-        emojiListCache?.let { return it }
-        val list = try {
-            val raw = assets.open("emoji.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val arr = org.json.JSONArray(raw)
-            buildList(arr.length()) {
-                for (i in 0 until arr.length()) {
-                    val e = arr.optJSONObject(i)?.optString("emoji", "").orEmpty()
-                    if (e.isNotEmpty()) add(e)
-                }
-            }
-        } catch (_: Throwable) { emptyList() }
-        emojiListCache = list
-        return list
-    }
-
+    /** v1.6 Full emoji keyboard — Funput `EmojiCatalog.json` + EmojiCatalogLoader + PopupWindow GridView + recents. */
     private fun showEmojiPickerPopup(anchor: View) {
         dismissKeyPopup()
         dismissAltPopup()
-        val density = resources.displayMetrics.density
-        val emojis = loadEmojiList().ifEmpty {
-            listOf("😊", "😂", "🤣", "❤️", "😍", "👍", "🎉", "🔥")
+        com.vnchflex.vietkeyboard.ime.emoji.EmojiCatalogLoader.load(this) { content ->
+            showEmojiGridPopup(anchor, content)
         }
-        val cellSize = (44 * density).toInt()
+    }
+
+    private fun showEmojiGridPopup(anchor: View, content: com.vnchflex.vietkeyboard.ime.emoji.EmojiCatalogContent) {
+        val density = resources.displayMetrics.density
+        val cellSize = (com.vnchflex.vietkeyboard.ime.emoji.EmojiGridMetrics.CellDp * density).toInt()
         var popupRef: PopupWindow? = null
+
+        // Funput EmojiSections + EmojiRecentsStore; for grid use glyphs (+ recents first)
+        val recentsStore = com.vnchflex.vietkeyboard.ime.emoji.EmojiRecentsStore(this)
+        val sections = com.vnchflex.vietkeyboard.ime.emoji.EmojiSections.from(content.catalog, recentsStore.glyphs())
+        val flattened = buildList {
+            for (sec in sections.values) for (item in sec.items) add(item.glyph)
+        }
+        val emojis = flattened.ifEmpty { listOf("😊", "😂", "🤣", "❤️", "😍", "👍", "🎉", "🔥") }
 
         val widthPx = (360 * density).toInt()
         val heightPx = (280 * density).toInt()
-        // v1.6 fix: không quá nhiều columns + không cắt nửa phải.
-        // EmojiGridMetrics (Funput): CellDp=44, HorizontalInsetDp=8, columns = floor((widthDp-16)/44).coerceIn(7,10)
-        // Nhưng user báo 8 cột quá nhiều -> giảm còn tối đa 6 + MATCH_PARENT + không horizontal scroll.
-        val horizontalInsetDp = 8f
-        val widthDp = (widthPx / density)
-        val numColumns = kotlin.math.floor((widthDp - horizontalInsetDp * 2f) / 44f).toInt().coerceIn(5, 6)
+        // Funput EmojiGridMetrics.columnsFor; user: không quá nhiều columns + không cắt nửa phải
+        val widthDp = widthPx / density
+        val numColumns = com.vnchflex.vietkeyboard.ime.emoji.EmojiGridMetrics.columnsFor(widthDp).coerceAtMost(8)
 
         val emojiAdapter = object : android.widget.BaseAdapter() {
             override fun getCount(): Int = emojis.size
@@ -1568,11 +1559,13 @@ class VietKeyboardService : InputMethodService() {
                 val emoji = emojis.getOrNull(position).orEmpty()
                 if (emoji.isNotEmpty()) {
                     performKeyFeedback(this)
+                    recentsStore.record(emoji)
                     commitRaw(emoji)
                     popupRef?.dismiss()
                 }
             }
         }
+
         val popup = PopupWindow(gridView, widthPx, heightPx, false).apply {
             isOutsideTouchable = true
             isTouchable = true
