@@ -623,8 +623,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 if (k.role == KeyRole.CHAR) {
                     val ch = k.primaryLabel.firstOrNull()?.lowercaseChar()
                     if (ch != null && ch in prioritizedNextChars &&
-                        x >= k.rect.left - padX && x <= k.rect.right + padX &&
-                        y >= k.rect.top - padY && y <= k.rect.bottom + padY
+                        x >= k.hitRect.left - padX && x <= k.hitRect.right + padX &&
+                        y >= k.hitRect.top - padY && y <= k.hitRect.bottom + padY
                     ) {
                         return k
                     }
