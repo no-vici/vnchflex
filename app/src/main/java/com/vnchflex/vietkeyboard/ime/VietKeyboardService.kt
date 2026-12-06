@@ -332,6 +332,8 @@ class VietKeyboardService : InputMethodService() {
         applyPreferencesToView()
         updateAutoCapitalization()
         updateSuggestions(vnEngine.composingText)
+        // Android 10+: đọc clipboard khi keyboard vừa mở + được hệ thống cấp quyền (không đọc khi nền)
+        if (prefs.enableClipboardHistory) captureCurrentClipboard()
     }
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
@@ -1864,7 +1866,7 @@ class VietKeyboardService : InputMethodService() {
         startActivity(intent)
     }
 
-    private fun captureCurrentSystemClip() {
+    private fun captureCurrentClipboard() {
         if (!prefs.enableClipboardHistory) return
         val cm = clipboardManager ?: (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.also { clipboardManager = it }
         val current = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
@@ -1880,7 +1882,7 @@ class VietKeyboardService : InputMethodService() {
             closeClipboardPanel()
             return
         }
-        captureCurrentSystemClip()
+        captureCurrentClipboard()
 
         val controller = clipboardPanelController ?: ClipboardPanelController(
             context = this,
@@ -1888,7 +1890,7 @@ class VietKeyboardService : InputMethodService() {
             store = clipboardStore,
             onPaste = { text -> commitRaw(text) },
             onClose = { closeClipboardPanel() },
-            onCaptureCurrentClip = { captureCurrentSystemClip() },
+            onCaptureCurrentClip = { captureCurrentClipboard() },
             onHaptic = { view -> performKeyFeedback(view) }
         ).also { clipboardPanelController = it }
 
@@ -1904,7 +1906,7 @@ class VietKeyboardService : InputMethodService() {
         panel.visibility = View.VISIBLE
         isClipboardPanelOpen = true
         // capture trước + render đã chạy; đợi apply + onPrimaryClipChanged settle rồi refresh một lần
-        captureCurrentSystemClip()
+        captureCurrentClipboard()
         popupHandler.post { controller.refresh() }
     }
 
