@@ -475,6 +475,7 @@ class VietKeyboardService : InputMethodService() {
             cv.isVietnameseMode = isVietnameseMode
             cv.spaceLabel = spaceLabel
             cv.keyHeightScale = scale
+            // keyboardHeight="auto": reset/re-layout
             cv.dotKeySymbol = prefs.dotKeySymbol
             cv.longPressDelayMs = prefs.longPressDelayMs.toLong()
             cv.enableGlideTyping = prefs.enableGlideTyping

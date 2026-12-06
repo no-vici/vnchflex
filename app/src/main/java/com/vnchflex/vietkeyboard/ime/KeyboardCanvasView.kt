@@ -253,7 +253,16 @@ class KeyboardCanvasView @JvmOverloads constructor(
         val numRowH = (48f * density * keyHeightScale).toInt()
         val hasNumRow = (page == Page.LETTERS && showNumberRow)
         val totalH = (if (hasNumRow) numRowH else 0) + (letterRowH * 4) + (8f * density).toInt()
-        setMeasuredDimension(w, totalH)
+
+        // v1.6 keyboardHeight="auto": onMeasure fit heightMeasureSpec + normal scale=1 + reset/re-layout
+        val hMode = MeasureSpec.getMode(heightMeasureSpec)
+        val hSize = MeasureSpec.getSize(heightMeasureSpec)
+        val measuredH = when (hMode) {
+            MeasureSpec.EXACTLY -> hSize.coerceAtLeast(0)
+            MeasureSpec.AT_MOST -> if (hSize > 0) minOf(totalH, hSize) else totalH
+            else -> totalH
+        }
+        setMeasuredDimension(w, measuredH)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

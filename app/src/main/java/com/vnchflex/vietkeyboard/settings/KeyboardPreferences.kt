@@ -41,7 +41,7 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getBoolean("pref_long_press_symbols", true)
         set(v) = prefs.edit().putBoolean("pref_long_press_symbols", v).apply()
 
-    /** Chiều cao bàn phím: "extra_short", "short", "mid_short", "normal", "mid_tall", "tall", "extra_tall" */
+    /** Chiều cao bàn phím: "auto", "extra_short", "short", "mid_short", "normal", "mid_tall", "tall", "extra_tall" */
     var keyboardHeight: String
         get() = prefs.getString("pref_keyboard_height", "normal") ?: "normal"
         set(v) = prefs.edit().putString("pref_keyboard_height", v).apply()
@@ -223,6 +223,7 @@ class KeyboardPreferences(context: Context) {
         "extra_short" -> 0.82f
         "short" -> 0.90f
         "mid_short" -> 0.95f
+        "auto" -> 1.00f // tự động normal height + onMeasure fit heightMeasureSpec
         "normal" -> 1.00f
         "mid_tall" -> 1.06f
         "tall" -> 1.12f

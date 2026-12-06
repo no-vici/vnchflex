@@ -472,6 +472,7 @@ class SettingsActivity : AppCompatActivity() {
 
         addSectionHeader("Bố cục (Layout)")
         val heightOptions = listOf(
+            "Tự động (Auto)" to "auto",
             "Rất thấp (Extra-short)" to "extra_short",
             "Thấp (Short)" to "short",
             "Hơi thấp (Mid-short)" to "mid_short",
