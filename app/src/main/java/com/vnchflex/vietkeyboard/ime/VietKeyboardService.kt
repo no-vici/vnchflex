@@ -319,6 +319,9 @@ class VietKeyboardService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        if (prefs.enableClipboardHistory) {
+            popupHandler.postDelayed({ captureCurrentClipboard() }, 120L)
+        }
         if (shouldReloadDictionaryOnResume) {
             shouldReloadDictionaryOnResume = false
             if (::suggestionEngine.isInitialized) {
