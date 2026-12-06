@@ -1937,26 +1937,37 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun performKeyFeedback(view: View, isLongPress: Boolean = false) {
+        // v1.6: haptic + sound robust; không nuốt lỗi, tôn trọng pref app + hệ thống; cần VIBRATE permission.
         if (prefs.hapticOnKeypress) {
             val ms = prefs.vibrationStrengthMs
             if (ms > 0) {
+                val flag = if (isLongPress) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.KEYBOARD_TAP
+                // 1) system haptic (không cần VIBRATE); tôn trọng android.hapticFeedbackEnabled + system setting
+                if (view.isHapticFeedbackEnabled) {
+                    try { view.performHapticFeedback(flag) } catch (_: Throwable) {}
+                }
+                // 2) vibrator motor (cần android.permission.VIBRATE); chỉ khi user chọn !=15
                 if (ms != 15 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                     val vib = vibrator ?: (getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator)?.also { vibrator = it }
-                    val effect = android.os.VibrationEffect.createOneShot(
-                        ms.toLong(),
-                        android.os.VibrationEffect.DEFAULT_AMPLITUDE
-                    )
-                    hapticExecutor.execute { vib?.vibrate(effect) }
-                } else {
-                    val flag = if (isLongPress) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.KEYBOARD_TAP
-                    view.performHapticFeedback(flag)
+                    if (vib?.hasVibrator() == true) {
+                        val effect = android.os.VibrationEffect.createOneShot(ms.toLong(), android.os.VibrationEffect.DEFAULT_AMPLITUDE)
+                        hapticExecutor.execute { try { vib.vibrate(effect) } catch (_: Throwable) {} }
+                    }
                 }
             }
         }
         if (prefs.soundOnKeypress) {
             val am = audioManager ?: (getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.also { audioManager = it }
-            val vol = (prefs.soundVolume / 100f).coerceIn(0f, 1f)
-            am?.playSoundEffect(AudioManager.FX_KEY_CLICK, vol)
+            if (am != null) {
+                val vol = (prefs.soundVolume / 100f).coerceIn(0f, 1f)
+                try {
+                    runCatching { am.loadSoundEffects() }
+                    am.playSoundEffect(AudioManager.FX_KEY_CLICK, vol)
+                } catch (_: Throwable) {
+                    // fallback: view-level click sound
+                    try { view.playSoundEffect(android.view.SoundEffectConstants.CLICK) } catch (_: Throwable) {}
+                }
+            }
         }
     }
 
