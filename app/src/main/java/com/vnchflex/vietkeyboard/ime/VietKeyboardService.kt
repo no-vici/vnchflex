@@ -1903,6 +1903,9 @@ class VietKeyboardService : InputMethodService() {
         }
         panel.visibility = View.VISIBLE
         isClipboardPanelOpen = true
+        // capture trước + render đã chạy; đợi apply + onPrimaryClipChanged settle rồi refresh một lần
+        captureCurrentSystemClip()
+        popupHandler.post { controller.refresh() }
     }
 
     private fun closeClipboardPanel() {
