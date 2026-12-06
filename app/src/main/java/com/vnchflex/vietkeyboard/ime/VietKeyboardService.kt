@@ -177,13 +177,25 @@ class VietKeyboardService : InputMethodService() {
             val baseHPad = (3 * density).toInt()
             val topPad = (3 * density).toInt()
             val sidePad = (resources.displayMetrics.widthPixels * 0.16f).toInt()
-            val userBottomPad = (prefs.bottomPaddingDp * density).toInt()
-            val navBottom = if (prefs.bottomPaddingDp == 0) {
-                0
-            } else {
-                insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+            val finalBottom = when {
+                prefs.bottomPaddingDp < 0 -> {
+                    if (isGestureNavigation()) {
+                        insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+                    } else {
+                        0
+                    }
+                }
+                prefs.bottomPaddingDp == 0 -> 0
+                else -> {
+                    val userBottomPad = (prefs.bottomPaddingDp * density).toInt()
+                    val navBottom = if (isGestureNavigation()) {
+                        insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+                    } else {
+                        0
+                    }
+                    maxOf(userBottomPad, navBottom)
+                }
             }
-            val finalBottom = maxOf(userBottomPad, navBottom)
             when (prefs.oneHandedMode) {
                 "left" -> v.setPadding(baseHPad, topPad, sidePad, finalBottom)
                 "right" -> v.setPadding(sidePad, topPad, baseHPad, finalBottom)
@@ -283,6 +295,11 @@ class VietKeyboardService : InputMethodService() {
             return
         }
         acceptSuggestion(word)
+    }
+
+    private fun isGestureNavigation(): Boolean {
+        val resId = resources.getIdentifier("config_navBarInteractionMode", "integer", "android")
+        return if (resId > 0) resources.getInteger(resId) == 2 else false
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
@@ -402,7 +419,7 @@ class VietKeyboardService : InputMethodService() {
         val sidePad = (resources.displayMetrics.widthPixels * 0.16f).toInt()
         val baseHPad = (3 * density).toInt()
         val topPad = (3 * density).toInt()
-        val bottomPad = (prefs.bottomPaddingDp * density).toInt()
+        val bottomPad = if (prefs.bottomPaddingDp > 0) (prefs.bottomPaddingDp * density).toInt() else 0
         when (prefs.oneHandedMode) {
             "left" -> root.setPadding(baseHPad, topPad, sidePad, bottomPad)
             "right" -> root.setPadding(sidePad, topPad, baseHPad, bottomPad)

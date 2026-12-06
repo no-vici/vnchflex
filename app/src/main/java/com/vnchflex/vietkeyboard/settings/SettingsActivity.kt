@@ -507,11 +507,12 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         val bottomPadOptions = listOf(
-            "0dp (Sát đáy — Sharp/3 nút)" to "0",
-            "6dp (Mặc định)" to "6",
-            "12dp (Nhẹ)" to "12",
+            "Tự động (Auto) — Mặc định" to "-1",
+            "0dp (Sát đáy)" to "0",
+            "6dp (Nhẹ)" to "6",
+            "12dp" to "12",
             "20dp (Vừa)" to "20",
-            "28dp (Gesture Bar — Pixel)" to "28",
+            "28dp (Gesture Bar)" to "28",
             "36dp (Cao)" to "36",
             "44dp (Rất cao)" to "44"
         )
@@ -522,7 +523,7 @@ class SettingsActivity : AppCompatActivity() {
             options = bottomPadOptions,
             selectedKey = prefs.bottomPaddingDp.toString()
         ) {
-            prefs.bottomPaddingDp = it.toIntOrNull() ?: 6
+            prefs.bottomPaddingDp = it.toIntOrNull() ?: -1
             navigateTo(Screen.PREFERENCES)
         }
 

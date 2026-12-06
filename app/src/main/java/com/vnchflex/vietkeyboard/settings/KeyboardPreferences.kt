@@ -51,8 +51,8 @@ class KeyboardPreferences(context: Context) {
         set(v) = prefs.edit().putString("pref_dot_key_symbol", v).apply()
 
     var bottomPaddingDp: Int
-        get() = prefs.getInt("pref_bottom_padding_dp", 6).coerceIn(0, 48)
-        set(v) = prefs.edit().putInt("pref_bottom_padding_dp", v.coerceIn(0, 48)).apply()
+        get() = prefs.getInt("pref_bottom_padding_dp", -1).coerceIn(-1, 48)
+        set(v) = prefs.edit().putInt("pref_bottom_padding_dp", v.coerceIn(-1, 48)).apply()
 
     /** Chế độ một tay: "off", "left", "right" */
     var oneHandedMode: String
