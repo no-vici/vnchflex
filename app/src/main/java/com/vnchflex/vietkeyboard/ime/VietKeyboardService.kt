@@ -113,18 +113,18 @@ class VietKeyboardService : InputMethodService() {
     private var inputSessionGeneration = 0L
     private val macroPrefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         popupHandler.post {
-            runCatching {
-                if (::macroStore.isInitialized && ::macroEngine.isInitialized) {
-                    macroEngine.update(macroStore.load())
-                }
+            // không nuốt lỗi: chỉ update khi đã init + propagate để không mất đồng bộ macro
+            if (::macroStore.isInitialized && ::macroEngine.isInitialized) {
+                macroEngine.update(macroStore.load())
             }
         }
     }
     private var pendingPopupAnchor: View? = null
     private var pendingPopupLabel: String = ""
     private val showPopupRunnable = Runnable {
-        val anchor = pendingPopupAnchor ?: return@Runnable
-        if (anchor.isAttachedToWindow) showKeyPopup(anchor, pendingPopupLabel)
+        val anchor = pendingPopupAnchor
+        pendingPopupAnchor = null // clear trên mọi path, không giữ view cũ
+        if (anchor != null && anchor.isAttachedToWindow) showKeyPopup(anchor, pendingPopupLabel)
     }
 
     private var altPopup: PopupWindow? = null
@@ -168,6 +168,7 @@ class VietKeyboardService : InputMethodService() {
         vnEngine.close()
         GlideDecoder.closeNeural()
         hapticExecutor.shutdownNow()
+        try { hapticExecutor.awaitTermination(250, java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
         aiToolsExecutor.shutdownNow()
         suggestionExecutor.shutdownNow()
         glideExecutor.shutdownNow()
@@ -1285,6 +1286,8 @@ class VietKeyboardService : InputMethodService() {
 
     private fun moveCursor(steps: Int) {
         if (steps == 0) return
+        // clamp magnitude để tránh steps cực lớn/fragile (fallback KeyEvent đã coerceAtMost(8))
+        val steps = steps.coerceIn(-8, 8)
         val ic = currentInputConnection ?: return
         pendingSpaceRehydrateRunnable?.let { popupHandler.removeCallbacks(it) }
         if (isVietnameseMode && vnEngine.isComposing) {
