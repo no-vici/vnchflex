@@ -1509,64 +1509,25 @@ class VietKeyboardService : InputMethodService() {
 
     private fun showEmojiGridPopup(anchor: View, content: com.vnchflex.vietkeyboard.ime.emoji.EmojiCatalogContent) {
         val density = resources.displayMetrics.density
-        val cellSize = (com.vnchflex.vietkeyboard.ime.emoji.EmojiGridMetrics.CellDp * density).toInt()
-        var popupRef: PopupWindow? = null
-
-        // Funput EmojiSections + EmojiRecentsStore; for grid use glyphs (+ recents first)
-        val recentsStore = com.vnchflex.vietkeyboard.ime.emoji.EmojiRecentsStore(this)
-        val sections = com.vnchflex.vietkeyboard.ime.emoji.EmojiSections.from(content.catalog, recentsStore.glyphs())
-        val flattened = buildList {
-            for (sec in sections.values) for (item in sec.items) add(item.glyph)
-        }
-        val emojis = flattened.ifEmpty { listOf("😊", "😂", "🤣", "❤️", "😍", "👍", "🎉", "🔥") }
-
         val widthPx = (360 * density).toInt()
         val heightPx = (280 * density).toInt()
-        // Funput EmojiGridMetrics.columnsFor; user: không quá nhiều columns + không cắt nửa phải
-        val widthDp = widthPx / density
-        val numColumns = com.vnchflex.vietkeyboard.ime.emoji.EmojiGridMetrics.columnsFor(widthDp).coerceAtMost(8)
+        var popupRef: PopupWindow? = null
 
-        val emojiAdapter = object : android.widget.BaseAdapter() {
-            override fun getCount(): Int = emojis.size
-            override fun getItem(position: Int): Any? = emojis.getOrNull(position)
-            override fun getItemId(position: Int): Long = position.toLong()
-            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup?): View {
-                val tv = (convertView as? TextView) ?: TextView(this@VietKeyboardService).apply {
-                    textSize = 22f
-                    gravity = android.view.Gravity.CENTER
-                    includeFontPadding = false
-                    setPadding(0, 0, 0, 0)
-                    layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, cellSize)
-                }
-                tv.text = emojis.getOrNull(position).orEmpty()
-                tv.layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, cellSize)
-                return tv
-            }
-        }
-
-        val gridView = android.widget.GridView(this).apply {
-            this.numColumns = numColumns
-            stretchMode = android.widget.GridView.STRETCH_COLUMN_WIDTH
-            setColumnWidth(cellSize)
-            horizontalSpacing = (2 * density).toInt()
-            verticalSpacing = (2 * density).toInt()
-            setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
-            setBackgroundColor(getColor(R.color.keyboard_bg))
-            isHorizontalScrollBarEnabled = false
+        // v1.6 professional native emoji keyboard (Funput-like): search + categories + recents + glyph filtering + Gboard palette
+        val emojiView = com.vnchflex.vietkeyboard.ime.emoji.EmojiKeyboardView(this).apply {
             layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
-            adapter = emojiAdapter
-            setOnItemClickListener { _, _, position, _ ->
-                val emoji = emojis.getOrNull(position).orEmpty()
-                if (emoji.isNotEmpty()) {
-                    performKeyFeedback(this)
-                    recentsStore.record(emoji)
-                    commitRaw(emoji)
-                    popupRef?.dismiss()
-                }
+            setBackgroundColor(getColor(R.color.keyboard_bg))
+            updateGridColumns(widthPx)
+            onEmojiSelected = { emoji ->
+                performKeyFeedback(this)
+                commitRaw(emoji)
+                popupRef?.dismiss()
             }
+            onLettersRequested = { popupRef?.dismiss() }
+            onBackspaceRequested = { onBackspace() }
         }
-
-        val popup = PopupWindow(gridView, widthPx, heightPx, false).apply {
+        // `EmojiCatalogLoader` đã load; `EmojiKeyboardView` tự `EmojiCatalogLoader.load` (cached). content param giữ tương thích.
+        val popup = PopupWindow(emojiView, widthPx, heightPx, false).apply {
             isOutsideTouchable = true
             isTouchable = true
         }
