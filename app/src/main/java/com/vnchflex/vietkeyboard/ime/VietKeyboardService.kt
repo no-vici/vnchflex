@@ -394,6 +394,17 @@ class VietKeyboardService : InputMethodService() {
         }
     }
 
+    /** v1.6 Material You: chỉ accent động, giữ Gboard palette cho keys. null -> accent Gboard mặc định. */
+    private fun materialAccentOrNull(): Int? {
+        return try {
+            com.google.android.material.color.MaterialColors.getColor(
+                this,
+                com.google.android.material.R.attr.colorPrimary,
+                0xFF1A73E8.toInt()
+            )
+        } catch (_: Throwable) { null }
+    }
+
     private fun applyPreferencesToView() {
         val root = keyboardView ?: return
         // gboard_dark luôn tối; material_you theo trạng thái ngày/đêm của hệ thống (không phải Dynamic Color đầy đủ).
@@ -443,6 +454,7 @@ class VietKeyboardService : InputMethodService() {
         val scale = prefs.keyHeightScale()
 
         canvasView?.let { cv ->
+            cv.dynamicAccentColor = if (prefs.themeMode == "material_you") materialAccentOrNull() else null
             cv.showNumberRow = prefs.showNumberRow
             cv.showLanguageSwitchKey = prefs.showLanguageSwitchKey
             cv.longPressForSymbols = prefs.longPressForSymbols

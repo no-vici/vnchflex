@@ -144,6 +144,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
     }
 
     private val reusedFm = Paint.FontMetrics()
+    private val keyboardAccessibilityProvider = KeyboardAccessibilityNodeProvider(this)
     private var cachedThemeDark: Boolean? = null
     private var cachedKeyColor = 0
     private var cachedFuncColor = 0
@@ -151,7 +152,10 @@ class KeyboardCanvasView @JvmOverloads constructor(
     private var cachedTextColor = 0
     private var cachedHintColor = 0
     private var cachedShadowColor = 0
-    private val enterColorInt = 0xFF1A73E8.toInt()
+    private var enterColorInt = 0xFF1A73E8.toInt()
+    /** v1.6 Material You: giữ Gboard palette, chỉ accent (enter/primary) dùng màu động hệ thống khi bật. */
+    var dynamicAccentColor: Int? = null
+        set(v) { field = v; enterColorInt = v ?: 0xFF1A73E8.toInt(); invalidate() }
     private val glideTrailPoints = ArrayList<Pair<Float, Float>>(64)
     private val fadingTrailPoints = ArrayList<Pair<Float, Float>>(64)
     private var fadeStartMs: Long = 0L
@@ -210,6 +214,10 @@ class KeyboardCanvasView @JvmOverloads constructor(
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         contentDescription = "Bàn phím"
+        accessibilityDelegate = object : AccessibilityDelegate() {
+            override fun getAccessibilityNodeProvider(host: View): android.view.accessibility.AccessibilityNodeProvider =
+                keyboardAccessibilityProvider
+        }
         drawableShift = ContextCompat.getDrawable(context, R.drawable.ic_key_shift)?.mutate()
         drawableShiftFilled = ContextCompat.getDrawable(context, R.drawable.ic_key_shift_filled)?.mutate()
         drawableBackspace = ContextCompat.getDrawable(context, R.drawable.ic_key_backspace)?.mutate()
@@ -383,7 +391,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
         val keyColor = cachedKeyColor
         val funcColor = cachedFuncColor
         val pressedColor = cachedPressedColor
-        val enterColor = enterColorInt
+        val enterColor = dynamicAccentColor ?: enterColorInt
         val textColor = cachedTextColor
         val hintColor = cachedHintColor
         keyShadowPaint.color = cachedShadowColor
@@ -580,6 +588,30 @@ class KeyboardCanvasView @JvmOverloads constructor(
             val cy = top + cellH / 2f - (fm.ascent + fm.descent) / 2f
             canvas.drawText(options[i], cx, cy, primaryTextPaint)
         }
+    }
+
+    // ---- Accessibility (v1.6: TalkBack / EXPLORE_BY_TOUCH / AccessibilityNodeProvider) ----
+    fun accessibilityKeyCount(): Int = allKeys.size
+    fun accessibilityKeyAt(index: Int): KeySpec? = allKeys.getOrNull(index)
+
+    fun accessibilityPerformKey(key: KeySpec, isLongPress: Boolean) {
+        val tracker = PointerTracker(
+            pointerId = -100,
+            downKey = key,
+            currentKey = key,
+            startX = key.rect.centerX(),
+            startY = key.rect.centerY(),
+            lastX = key.rect.centerX(),
+            lastY = key.rect.centerY()
+        )
+        tracker.committedOnDown = true
+        handleKeyDown(tracker, key)
+        if (isLongPress) {
+            tracker.longPressRunnable?.let { handler.removeCallbacks(it); it.run() }
+            tracker.longPressTriggered = true
+        }
+        handlePointerUp(tracker)
+        invalidate()
     }
 
     private fun findKeyAt(x: Float, y: Float): KeySpec? {
