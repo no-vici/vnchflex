@@ -82,9 +82,15 @@ class OnnxVietnameseCorrector(private val context: Context) {
         return applyOrthographyStyle(rawOut)
     }
 
+    companion object {
+        private val WORD_REGEX = Regex("[\\p{L}]+")
+        private val OA_MODERN_REGEX = Regex("(?i)(?<![q])([òóỏõọ])a$")
+        private val OE_MODERN_REGEX = Regex("(?i)(?<![q])([òóỏõọ])e$")
+        private val UY_MODERN_REGEX = Regex("(?i)(?<![q])([ùúủũụ])y$")
+    }
+
     private fun applyOrthographyStyle(text: String): String {
-        val wordRegex = Regex("[\\p{L}]+")
-        return wordRegex.replace(text) { match ->
+        return WORD_REGEX.replace(text) { match ->
             val w = match.value
             if (!modernOrthography) {
                 var res = w
@@ -101,17 +107,17 @@ class OnnxVietnameseCorrector(private val context: Context) {
                 }
                 res
             } else {
-                w.replace(Regex("(?i)(?<![q])([òóỏõọ])a$")) { m ->
+                w.replace(OA_MODERN_REGEX) { m ->
                     when (m.groupValues[1]) {
                         "ò" -> "oà"; "ó" -> "oá"; "ỏ" -> "oả"; "õ" -> "oã"; "ọ" -> "oạ"
                         "Ò" -> "Oà"; "Ó" -> "Oá"; "Ỏ" -> "Oả"; "Õ" -> "Oã"; else -> "Oạ"
                     }
-                }.replace(Regex("(?i)(?<![q])([òóỏõọ])e$")) { m ->
+                }.replace(OE_MODERN_REGEX) { m ->
                     when (m.groupValues[1]) {
                         "ò" -> "oè"; "ó" -> "oé"; "ỏ" -> "oẻ"; "õ" -> "oẽ"; "ọ" -> "oẹ"
                         "Ò" -> "Oè"; "Ó" -> "Oé"; "Ỏ" -> "Oẻ"; "Õ" -> "Oẽ"; else -> "Oẹ"
                     }
-                }.replace(Regex("(?i)(?<![q])([ùúủũụ])y$")) { m ->
+                }.replace(UY_MODERN_REGEX) { m ->
                     when (m.groupValues[1]) {
                         "ù" -> "uỳ"; "ú" -> "uý"; "ủ" -> "uỷ"; "ũ" -> "uỹ"; "ụ" -> "uỵ"
                         "Ù" -> "Uỳ"; "Ú" -> "Uý"; "Ủ" -> "Uỷ"; "Ũ" -> "Uỹ"; else -> "Uỵ"

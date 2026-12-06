@@ -106,6 +106,9 @@ class VietKeyboardService : InputMethodService() {
     private var keyPopupText: TextView? = null
     private var audioManager: AudioManager? = null
     private var vibrator: android.os.Vibrator? = null
+    private val serviceScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate
+    )
     private val popupHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var pendingSpaceRehydrateRunnable: Runnable? = null
     private var isHandlingSelectionUpdate = false
@@ -119,6 +122,13 @@ class VietKeyboardService : InputMethodService() {
             // không nuốt lỗi: chỉ update khi đã init + propagate để không mất đồng bộ macro
             if (::macroStore.isInitialized && ::macroEngine.isInitialized) {
                 macroEngine.update(macroStore.load())
+            }
+        }
+    }
+    private val mainPrefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        popupHandler.post {
+            if (::prefs.isInitialized) {
+                syncPreferencesToEngines()
             }
         }
     }
@@ -153,6 +163,8 @@ class VietKeyboardService : InputMethodService() {
         macroEngine = MacroEngine(macroStore.load())
         getSharedPreferences("viet_keyboard_macros", Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(macroPrefsListener)
+        getSharedPreferences(KeyboardPreferences.PREFS_NAME, Context.MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(mainPrefsListener)
         suggestionEngine = SuggestionEngine(this)
         onnxCorrector = com.vnchflex.vietkeyboard.engine.OnnxVietnameseCorrector(this).also { it.initAsync() }
         GlideDecoder.initNeuralAsync(this)
@@ -164,8 +176,12 @@ class VietKeyboardService : InputMethodService() {
     }
 
     override fun onDestroy() {
+        serviceScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        popupHandler.removeCallbacksAndMessages(null)
         getSharedPreferences("viet_keyboard_macros", Context.MODE_PRIVATE)
             .unregisterOnSharedPreferenceChangeListener(macroPrefsListener)
+        getSharedPreferences(KeyboardPreferences.PREFS_NAME, Context.MODE_PRIVATE)
+            .unregisterOnSharedPreferenceChangeListener(mainPrefsListener)
         clipboardManager?.removePrimaryClipChangedListener(clipChangedListener)
         if (::onnxCorrector.isInitialized) onnxCorrector.close()
         vnEngine.close()
@@ -981,6 +997,10 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun onChar(c: Char) {
+        if (emojiPanelController.isSearchActive) {
+            emojiPanelController.appendSearchText(c.toString())
+            return
+        }
         if (c != ' ') {
             justInsertedAutoSpaceAfterPunct = false
             macroEngine.clearLastExpansion()
@@ -1121,6 +1141,10 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun commitRaw(text: String) {
+        if (emojiPanelController.isSearchActive) {
+            emojiPanelController.appendSearchText(text)
+            return
+        }
         lastGlideCommittedLength = 0
         justExpandedMacroWithSpace = false
         if (altPopup?.isShowing == true) dismissAltPopup()
@@ -1159,6 +1183,10 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun onBackspace() {
+        if (emojiPanelController.isSearchActive) {
+            emojiPanelController.backspaceSearchText()
+            return
+        }
         val ic = currentInputConnection ?: return
         markOwnIcEdit()
         val now = System.currentTimeMillis()
@@ -1522,50 +1550,19 @@ class VietKeyboardService : InputMethodService() {
     private fun showEmojiPickerPopup(anchor: View) {
         dismissKeyPopup()
         dismissAltPopup()
-        com.vnchflex.vietkeyboard.ime.emoji.EmojiCatalogLoader.load(this) { content ->
-            showEmojiGridPopup(anchor, content)
-        }
+        emojiPanelController.show(anchor)
     }
 
-    private fun showEmojiGridPopup(anchor: View, content: com.vnchflex.vietkeyboard.ime.emoji.EmojiCatalogContent) {
-        val density = resources.displayMetrics.density
-        val widthPx = (360 * density).toInt()
-        val heightPx = (280 * density).toInt()
-        var popupRef: PopupWindow? = null
-
-        // v1.6 professional native emoji keyboard (Funput-like): search + categories + recents + glyph filtering + Gboard palette
-        val emojiView = com.vnchflex.vietkeyboard.ime.emoji.EmojiKeyboardView(this).apply {
-            layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
-            // bo tròn emoji selection window
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(getColor(R.color.keyboard_bg))
-                cornerRadius = 20f * density
-                setStroke((1f * density).toInt(), android.graphics.Color.argb(48, 0, 0, 0))
-            }
-            clipToOutline = true
-            outlineProvider = android.view.ViewOutlineProvider.BOUNDS
-            updateGridColumns(widthPx)
-            onEmojiSelected = { emoji ->
-                performKeyFeedback(this)
+    private val emojiPanelController by lazy {
+        EmojiPanelController(
+            context = this,
+            onEmojiSelected = { view, emoji ->
+                performKeyFeedback(view)
                 commitRaw(emoji)
-                popupRef?.dismiss()
-            }
-            onLettersRequested = { popupRef?.dismiss() }
-            onBackspaceRequested = { onBackspace() }
-        }
-        // `EmojiCatalogLoader` đã load; `EmojiKeyboardView` tự `EmojiCatalogLoader.load` (cached). content param giữ tương thích.
-        val popup = PopupWindow(emojiView, widthPx, heightPx, false).apply {
-            isOutsideTouchable = true
-            isTouchable = true
-            isClippingEnabled = true
-            // rounded window background
-            setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply {
-                setColor(android.graphics.Color.TRANSPARENT)
-                cornerRadius = 20f * density
-            })
-        }
-        popupRef = popup
-        popup.showAtLocation(anchor.rootView, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL, 0, (56 * density).toInt())
+            },
+            onBackspace = { onBackspace() },
+            keyboardHeightProvider = { keyboardView?.height ?: 0 },
+        )
     }
 
     private fun undoDownLetterCommit() {
@@ -1683,6 +1680,10 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun onEnter() {
+        if (emojiPanelController.isSearchActive) {
+            emojiPanelController.confirmSearch()
+            return
+        }
         currentTokenBuffer.clear()
         touchNeighbors.clear()
         justExpandedMacroWithSpace = false

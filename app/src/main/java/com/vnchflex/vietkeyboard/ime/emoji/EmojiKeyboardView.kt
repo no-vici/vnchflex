@@ -34,6 +34,7 @@ class EmojiKeyboardView @JvmOverloads constructor(
     var onEmojiSelected: (String) -> Unit = {}
     var onLettersRequested: () -> Unit = {}
     var onBackspaceRequested: () -> Unit = {}
+    var onSearchFocusChanged: (Boolean) -> Unit = {}
 
     private val recents = EmojiRecentsStore(context)
     private var catalog: EmojiCatalog = EmojiCatalog.Empty
@@ -67,6 +68,9 @@ class EmojiKeyboardView @JvmOverloads constructor(
 
     private val adapter = EmojiAdapter()
 
+    private val topDivider = View(context).apply { setBackgroundColor(Color.argb(40, 0, 0, 0)) }
+    private val bottomDivider = View(context).apply { setBackgroundColor(Color.argb(40, 0, 0, 0)) }
+
     init {
         orientation = VERTICAL
         // header
@@ -74,12 +78,12 @@ class EmojiKeyboardView @JvmOverloads constructor(
         header.addView(View(context), LayoutParams(dp(1), dp(1))) // spacer
         addView(header, LayoutParams(LayoutParams.MATCH_PARENT, dp(46)))
         // divider
-        addView(View(context).apply { setBackgroundColor(Color.argb(40, 0, 0, 0)) }, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)))
+        addView(topDivider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)))
         // content grid
         grid.adapter = adapter
         addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         // divider
-        addView(View(context).apply { setBackgroundColor(Color.argb(40, 0, 0, 0)) }, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)))
+        addView(bottomDivider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)))
         // bottom bar: ABC + categories + backspace
         bottom.addView(actionButton("ABC", "Về bàn phím") { onLettersRequested() }, LayoutParams(dp(52), dp(46)))
         bottom.addView(categoryScroll, LayoutParams(0, dp(46), 1f))
@@ -125,11 +129,59 @@ class EmojiKeyboardView @JvmOverloads constructor(
     }
 
     private fun wireSearch() {
+        searchInput.showSoftInputOnFocus = false
+        searchInput.setOnClickListener {
+            onSearchFocusChanged(true)
+        }
         searchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) { refresh() }
         })
+    }
+
+    fun setSearchMode(searching: Boolean) {
+        val visibility = if (searching) View.GONE else View.VISIBLE
+        topDivider.visibility = visibility
+        grid.visibility = visibility
+        bottomDivider.visibility = visibility
+        bottom.visibility = visibility
+        if (searching) {
+            searchInput.requestFocus()
+        }
+    }
+
+    fun appendSearchText(text: String) {
+        val editable = searchInput.text ?: return
+        val start = searchInput.selectionStart.coerceAtLeast(0)
+        val end = searchInput.selectionEnd.coerceAtLeast(0)
+        val min = minOf(start, end)
+        val max = maxOf(start, end)
+        editable.replace(min, max, text)
+    }
+
+    fun backspaceSearchText() {
+        val editable = searchInput.text ?: return
+        val start = searchInput.selectionStart.coerceAtLeast(0)
+        val end = searchInput.selectionEnd.coerceAtLeast(0)
+        if (start != end) {
+            editable.delete(minOf(start, end), maxOf(start, end))
+        } else if (start > 0) {
+            editable.delete(start - 1, start)
+        }
+    }
+
+    fun confirmSearch() {
+        setSearchMode(false)
+        refresh()
+    }
+
+    fun reset() {
+        if (!searchInput.text.isNullOrEmpty()) {
+            searchInput.setText("")
+        }
+        setSearchMode(false)
+        refresh()
     }
 
     fun selectCategory(category: EmojiCategory) {
