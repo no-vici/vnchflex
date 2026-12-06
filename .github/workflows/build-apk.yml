@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, feat/rust-jni-core, feat/no-underline-gboard, feat/v1.5-stability ]
+    branches: [ main, feat/rust-jni-core, feat/no-underline-gboard, feat/v1.5-stability, feat/v1.5-your-wip ]
     tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
