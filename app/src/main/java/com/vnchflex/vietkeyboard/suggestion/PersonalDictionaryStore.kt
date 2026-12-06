@@ -29,7 +29,6 @@ class PersonalDictionaryStore(context: Context) {
     private var learnedBigramsDirty = false
     private var learnedTrigramsDirty = false
     private val ngramSaveRunnable = Runnable {
-        ngramSavePending = false
         flushNgrams()
     }
 
@@ -78,6 +77,7 @@ class PersonalDictionaryStore(context: Context) {
         savePersonalWords(current)
     }
 
+    @Synchronized
     fun loadLearnedWords(): Set<String> {
         learnedWordsCache?.let { return it }
         val loaded = prefs.getStringSet(KEY_LEARNED_WORDS, emptySet())?.toMutableSet() ?: mutableSetOf()
@@ -85,6 +85,7 @@ class PersonalDictionaryStore(context: Context) {
         return loaded
     }
 
+    @Synchronized
     fun addLearnedWord(word: String) {
         val w = word.trim().lowercase()
         if (w.length < 2) return
@@ -95,6 +96,7 @@ class PersonalDictionaryStore(context: Context) {
         }
     }
 
+    @Synchronized
     fun loadLearnedBigrams(): Map<String, Map<String, Int>> {
         learnedBigramsCache?.let { return it }
         val raw = prefs.getString(KEY_LEARNED_BIGRAMS, null)
@@ -103,6 +105,7 @@ class PersonalDictionaryStore(context: Context) {
         return loaded
     }
 
+    @Synchronized
     fun saveLearnedBigrams(bigrams: Map<String, Map<String, Int>>) {
         if (learnedBigramsCache !== bigrams) {
             learnedBigramsCache = bigrams.mapValues { it.value.toMutableMap() }.toMutableMap()
@@ -111,6 +114,7 @@ class PersonalDictionaryStore(context: Context) {
         scheduleNgramSave()
     }
 
+    @Synchronized
     fun loadLearnedTrigrams(): Map<String, Map<String, Int>> {
         learnedTrigramsCache?.let { return it }
         val raw = prefs.getString(KEY_LEARNED_TRIGRAMS, null)
@@ -119,6 +123,7 @@ class PersonalDictionaryStore(context: Context) {
         return loaded
     }
 
+    @Synchronized
     fun saveLearnedTrigrams(trigrams: Map<String, Map<String, Int>>) {
         if (learnedTrigramsCache !== trigrams) {
             learnedTrigramsCache = trigrams.mapValues { it.value.toMutableMap() }.toMutableMap()
@@ -128,6 +133,7 @@ class PersonalDictionaryStore(context: Context) {
     }
 
     /** Gboard: Delete learned words & n-gram history (Xóa các từ và ngữ cảnh đã học) */
+    @Synchronized
     fun clearLearnedWords() {
         handler.removeCallbacks(ngramSaveRunnable)
         ngramSavePending = false
@@ -145,6 +151,7 @@ class PersonalDictionaryStore(context: Context) {
     }
 
     /** Xóa cache trên RAM để lần đọc tiếp theo lấy dữ liệu mới nhất từ SharedPreferences */
+    @Synchronized
     fun invalidateCaches() {
         handler.removeCallbacks(ngramSaveRunnable)
         ngramSavePending = false
@@ -157,12 +164,14 @@ class PersonalDictionaryStore(context: Context) {
         learnedTrigramsCache = null
     }
 
+    @Synchronized
     private fun scheduleNgramSave() {
         if (ngramSavePending) return
         ngramSavePending = true
         handler.postDelayed(ngramSaveRunnable, 1500L)
     }
 
+    @Synchronized
     fun flushNgrams() {
         handler.removeCallbacks(ngramSaveRunnable)
         ngramSavePending = false

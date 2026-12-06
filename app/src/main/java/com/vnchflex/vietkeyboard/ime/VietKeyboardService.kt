@@ -73,6 +73,7 @@ class VietKeyboardService : InputMethodService() {
     }
     private val learnExecutor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val hapticExecutor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val aiToolsExecutor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var shiftState = ShiftState.LOWER
     private var lastShiftClickTime = 0L
     private var lastSpaceClickTime = 0L
@@ -164,6 +165,7 @@ class VietKeyboardService : InputMethodService() {
         vnEngine.close()
         GlideDecoder.closeNeural()
         hapticExecutor.shutdownNow()
+        aiToolsExecutor.shutdownNow()
         learnExecutor.shutdown()
         try {
             learnExecutor.awaitTermination(250, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -389,6 +391,9 @@ class VietKeyboardService : InputMethodService() {
 
     private fun applyPreferencesToView() {
         val root = keyboardView ?: return
+        // gboard_dark luôn tối; material_you theo trạng thái ngày/đêm của hệ thống (không phải Dynamic Color đầy đủ).
+        val systemDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
         val prefsKey = listOf(
             prefs.showNumberRow, prefs.showSuggestionStrip, prefs.showLanguageSwitchKey,
             prefs.showStripDiacriticsButton, prefs.enableVoiceTyping,
@@ -397,7 +402,7 @@ class VietKeyboardService : InputMethodService() {
             prefs.glideSensitivityDp, prefs.langSwitchKeyIcon,
             prefs.longPressDelayMs, prefs.enableGestureCursorControl,
             prefs.enableGestureDelete, prefs.popupOnKeypress,
-            isVietnameseMode, shiftState.name
+            isVietnameseMode, shiftState.name, systemDark
         ).joinToString("|")
         if (prefsKey == lastAppliedPrefsKey) return
         lastAppliedPrefsKey = prefsKey
@@ -415,7 +420,7 @@ class VietKeyboardService : InputMethodService() {
             else -> if (isVietnameseMode) R.drawable.ic_lang_vnchflex_logo else R.drawable.ic_lang_vnchflex_en
         }
         val spaceLabel = if (isVietnameseMode) getString(R.string.key_space) else "English"
-        val isDark = prefs.themeMode == "gboard_dark"
+        val isDark = prefs.themeMode == "gboard_dark" || (prefs.themeMode == "material_you" && systemDark)
         val showBorders = prefs.keyBorders
         root.setBackgroundColor(getColor(if (isDark) R.color.keyboard_bg_dark else R.color.keyboard_bg))
 
@@ -1257,8 +1262,10 @@ class VietKeyboardService : InputMethodService() {
             } else {
                 cachedSelEnd
             }
-            val maxLen = extracted?.text?.length ?: Int.MAX_VALUE
-            val targetPos = (baseEnd + steps).coerceIn(0, maxLen)
+            // Không dùng extracted.text.length làm maxLen: khi hintMaxChars>0, text bị cắt ngắn
+            // (mà selectionEnd vẫn là vị trí tuyệt đối trong toàn văn bản).
+            // Android tự clamp setSelection trong nội bộ; chỉ đảm bảo targetPos >= 0 phía mình.
+            val targetPos = (baseEnd + steps).coerceAtLeast(0)
             if (targetPos != baseEnd) {
                 markOwnIcEdit()
                 if (ic.setSelection(targetPos, targetPos)) {
@@ -1729,13 +1736,19 @@ class VietKeyboardService : InputMethodService() {
                     performKeyFeedback(this)
                     val currentSel = currentInputConnection?.getSelectedText(0)?.toString().orEmpty()
                     val target = if (currentSel.isNotEmpty()) currentSel else selected
-                    val transformed = transformer(target)
-                    if (transformed.isNotEmpty()) {
-                        markOwnIcEdit()
-                        currentInputConnection?.commitText(transformed, 1)
+                    // Xử lý nặng (ONNX corrector, chuẩn hóa) trên luồng nền, commit về main -> không jank/ANR.
+                    if (aiToolsExecutor.isShutdown) return@setOnClickListener
+                    aiToolsExecutor.execute {
+                        val transformed = try { transformer(target) } catch (_: Throwable) { target }
+                        popupHandler.post {
+                            if (transformed.isNotEmpty()) {
+                                markOwnIcEdit()
+                                currentInputConnection?.commitText(transformed, 1)
+                            }
+                            dismissAiToolsPopup()
+                            updateSelectionToolbarState(false)
+                        }
                     }
-                    dismissAiToolsPopup()
-                    updateSelectionToolbarState(false)
                 }
             }
             container.addView(btn)
@@ -1973,6 +1986,8 @@ class VietKeyboardService : InputMethodService() {
         if (forceRawAsciiForField || noSuggestionsForField) {
             canvasView?.prioritizedNextChars = emptySet()
             suggestionSlots.forEach { it.text = ""; it.visibility = View.INVISIBLE }
+            suggestionDividers.forEach { it.visibility = View.INVISIBLE }
+            lastSuggestionKey = null
             return
         }
         val bar = suggestionBar ?: return
@@ -2196,6 +2211,11 @@ class VietKeyboardService : InputMethodService() {
     private fun isMacroTrigger(c: Char): Boolean = c.isWhitespace() || c in ".,;:!?\n"
 
     private fun markOwnIcEdit() { lastOwnIcEditMs = System.currentTimeMillis() }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyPreferencesToView()
+    }
 
     override fun onUpdateSelection(
         oldSelStart: Int, oldSelEnd: Int,
