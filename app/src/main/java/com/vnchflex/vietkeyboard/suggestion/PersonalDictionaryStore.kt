@@ -28,8 +28,9 @@ class PersonalDictionaryStore(context: Context) {
     private var learnedWordsDirty = false
     private var learnedBigramsDirty = false
     private var learnedTrigramsDirty = false
+    private val saveExecutor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val ngramSaveRunnable = Runnable {
-        flushNgrams()
+        saveExecutor.execute { flushNgrams() }
     }
 
     fun loadPersonalWords(): List<PersonalWord> {
@@ -172,6 +173,14 @@ class PersonalDictionaryStore(context: Context) {
     }
 
     @Synchronized
+    /** Dừng luồng nền lưu ngram + flush lần cuối. */
+    fun close() {
+        handler.removeCallbacks(ngramSaveRunnable)
+        ngramSavePending = false
+        runCatching { flushNgrams() }
+        saveExecutor.shutdownNow()
+    }
+
     fun flushNgrams() {
         handler.removeCallbacks(ngramSaveRunnable)
         ngramSavePending = false

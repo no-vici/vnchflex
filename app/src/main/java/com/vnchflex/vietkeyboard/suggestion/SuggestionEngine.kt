@@ -1237,7 +1237,7 @@ class SuggestionEngine(context: Context? = null) {
     }
 
     fun flushPendingSaves() {
-        dictStore?.flushNgrams()
+        dictStore?.close()
     }
 
     private fun getContextualWeights(prevWord2: String, prevWord1: String): Map<String, Int> {

@@ -74,6 +74,9 @@ class VietKeyboardService : InputMethodService() {
     private val learnExecutor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val hapticExecutor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val aiToolsExecutor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val suggestionExecutor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val glideExecutor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
+    @Volatile private var suggestionGeneration = 0L
     private var shiftState = ShiftState.LOWER
     private var lastShiftClickTime = 0L
     private var lastSpaceClickTime = 0L
@@ -166,6 +169,8 @@ class VietKeyboardService : InputMethodService() {
         GlideDecoder.closeNeural()
         hapticExecutor.shutdownNow()
         aiToolsExecutor.shutdownNow()
+        suggestionExecutor.shutdownNow()
+        glideExecutor.shutdownNow()
         learnExecutor.shutdown()
         try {
             learnExecutor.awaitTermination(250, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -574,30 +579,45 @@ class VietKeyboardService : InputMethodService() {
             val ic = currentInputConnection
             if (ic != null && mode == Mode.LETTERS) {
                 vnEngine.commit(ic)
-                val candidates = GlideDecoder.decode(
-                    swipedKeys = swipedKeys,
-                    suggestionEngine = suggestionEngine,
-                    prevWord1 = prevCommittedWord1,
-                    prevWord2 = prevCommittedWord2,
-                    limit = 3,
-                    isVietnameseMode = isVietnameseMode,
-                    normalizedPoints = normPts
-                )
-                val best = candidates.firstOrNull()
-                if (best != null) {
-                    val out = if (shiftState != ShiftState.LOWER) {
-                        best.replaceFirstChar { it.uppercaseChar() }
-                    } else best
-                    val committedText = "$out "
-                    ic.commitText(committedText, 1)
-                    lastGlideCommittedLength = committedText.length
-                    recordCommittedWord(out)
-                    if (shiftState == ShiftState.SHIFTED) {
-                        shiftState = ShiftState.LOWER
-                        refreshLetterKeyLabels()
+                // v1.5 #5: GlideDecoder (kể cả ONNX predictNeuralSequence + DTW ~6k từ) chạy nền,
+                // chỉ commit + render về main. Chống khựng khi vuốt xong.
+                val prevWord1 = prevCommittedWord1
+                val prevWord2 = prevCommittedWord2
+                val isVn = isVietnameseMode
+                if (!glideExecutor.isShutdown) {
+                    glideExecutor.execute {
+                        val candidates = try {
+                            GlideDecoder.decode(
+                                swipedKeys = swipedKeys,
+                                suggestionEngine = suggestionEngine,
+                                prevWord1 = prevWord1,
+                                prevWord2 = prevWord2,
+                                limit = 3,
+                                isVietnameseMode = isVn,
+                                normalizedPoints = normPts
+                            )
+                        } catch (_: Throwable) { emptyList() }
+                        popupHandler.post {
+                            if (mode != Mode.LETTERS) return@post
+                            val curIc = currentInputConnection ?: return@post
+                            val best = candidates.firstOrNull()
+                            if (best != null) {
+                                val out = if (shiftState != ShiftState.LOWER) {
+                                    best.replaceFirstChar { it.uppercaseChar() }
+                                } else best
+                                val committedText = "$out "
+                                curIc.commitText(committedText, 1)
+                                lastGlideCommittedLength = committedText.length
+                                recordCommittedWord(out)
+                                if (shiftState == ShiftState.SHIFTED) {
+                                    shiftState = ShiftState.LOWER
+                                    refreshLetterKeyLabels()
+                                }
+                                updateAutoCapitalization()
+                                renderGlideCandidates(candidates)
+                            }
+                        }
                     }
-                    updateAutoCapitalization()
-                    renderGlideCandidates(candidates)
                 }
             }
         }
@@ -2001,43 +2021,74 @@ class VietKeyboardService : InputMethodService() {
             return
         }
 
+        // v1.5 #2: tính suggestion TRIGGER/BIGRAM/UNIGRAM + next-word TRÊN LUỒNG NỀN,
+        // chỉ đẩy kết quả về main render. Drop kết quả cũ bằng suggestionGeneration.
         val macroPreview = if (prefs.macroEnabled && prefix.isNotEmpty()) {
             macroEngine.lookupPreview(prefix)
         } else null
 
-        val suggestions = when {
-            prefix.isNotEmpty() -> suggestionEngine.suggest(
-                prefix = prefix,
-                prevWord1 = prevCommittedWord1,
-                prevWord2 = prevCommittedWord2,
-                limit = 3,
-                includeEmoji = prefs.showEmojiSuggestions,
-                macroPreview = macroPreview,
-                touchNeighbors = touchNeighbors.toList(),
-            )
-            prefs.nextWordSuggestions -> suggestionEngine.suggestNextWord(
-                prevWord1 = prevCommittedWord1,
-                prevWord2 = prevCommittedWord2,
-                limit = 3,
-            )
-            else -> emptyList()
-        }
-        canvasView?.prioritizedNextChars = if (prefix.isNotEmpty() && suggestions.isNotEmpty()) {
+        // snapshot trên main để tránh đọc state đang bị sửa đồng thời
+        val prevWord1 = prevCommittedWord1
+        val prevWord2 = prevCommittedWord2
+        val touchNeighborsSnapshot = touchNeighbors.toList()
+        val includeEmoji = prefs.showEmojiSuggestions
+        val nextWordSuggestions = prefs.nextWordSuggestions
+        val gen = ++suggestionGeneration
+        if (suggestionExecutor.isShutdown) return
+        suggestionExecutor.execute {
+            val suggestions = try {
+                when {
+                    prefix.isNotEmpty() -> suggestionEngine.suggest(
+                        prefix = prefix,
+                        prevWord1 = prevWord1,
+                        prevWord2 = prevWord2,
+                        limit = 3,
+                        includeEmoji = includeEmoji,
+                        macroPreview = macroPreview,
+                        touchNeighbors = touchNeighborsSnapshot,
+                    )
+                    nextWordSuggestions -> suggestionEngine.suggestNextWord(
+                        prevWord1 = prevWord1,
+                        prevWord2 = prevWord2,
+                        limit = 3,
+                    )
+                    else -> emptyList()
+                }
+            } catch (_: Throwable) { emptyList() }
+
             val pLen = com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(prefix.trim()).length
-            buildSet {
-                for (word in suggestions) {
-                    val stripped = com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(word).lowercase()
-                    if (stripped.length > pLen) {
-                        val nextCh = stripped[pLen]
-                        if (nextCh in 'a'..'z') add(nextCh)
+            val nextChars: Set<Char> = if (prefix.isNotEmpty() && suggestions.isNotEmpty()) {
+                buildSet {
+                    for (word in suggestions) {
+                        val stripped = com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(word).lowercase()
+                        if (stripped.length > pLen) {
+                            val nextCh = stripped[pLen]
+                            if (nextCh in 'a'..'z') add(nextCh)
+                        }
                     }
                 }
-            }
-        } else {
-            emptySet()
-        }
+            } else emptySet()
 
-        val key = prefix + "\u0001" + prevCommittedWord2 + "\u0001" + prevCommittedWord1 + "\u0001" + suggestions.joinToString("\u0002")
+            popupHandler.post {
+                if (gen != suggestionGeneration) return@post
+                renderSuggestions(prefix, suggestions, macroPreview, nextChars, prevWord1, prevWord2)
+            }
+        }
+    }
+
+    /** Render kết quả suggestion trên main thread. */
+    private fun renderSuggestions(
+        prefix: String,
+        suggestions: List<String>,
+        macroPreview: String?,
+        nextChars: Set<Char>,
+        prevWord1: String,
+        prevWord2: String,
+    ) {
+        if (suggestionBar == null || suggestionSlots.isEmpty()) return
+        canvasView?.prioritizedNextChars = nextChars
+
+        val key = prefix + "\u0001" + prevWord2 + "\u0001" + prevWord1 + "\u0001" + suggestions.joinToString("\u0002")
         if (key == lastSuggestionKey) return
         lastSuggestionKey = key
 
