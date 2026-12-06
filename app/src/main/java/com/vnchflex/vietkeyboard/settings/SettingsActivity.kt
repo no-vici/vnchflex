@@ -595,7 +595,7 @@ class SettingsActivity : AppCompatActivity() {
         val themes = listOf(
             "Gboard Sáng (Default Light)" to "gboard_light",
             "Gboard Tối (Default Dark)" to "gboard_dark",
-            "Material You (Dynamic Light)" to "material_you",
+            "Material You (Theo hệ thống)" to "material_you",
         )
         val currentThemeLabel = themes.firstOrNull { it.second == prefs.themeMode }?.first ?: "Gboard Sáng (Default Light)"
         addSingleChoiceItem(
@@ -632,11 +632,7 @@ class SettingsActivity : AppCompatActivity() {
             checked = prefs.nextWordSuggestions
         ) { prefs.nextWordSuggestions = it }
 
-        addSwitchItem(
-            title = "Chặn từ phản cảm (Block offensive words)",
-            subtitle = "Không đề xuất các từ ngữ có thể gây phản cảm",
-            checked = prefs.blockOffensiveWords
-        ) { prefs.blockOffensiveWords = it }
+        // Bỏ toggle "Chặn từ phản cảm": trước đây không hoạt động (không có danh sách từ để lọc).
 
         addSwitchItem(
             title = "Hiển thị đề xuất biểu tượng cảm xúc",
@@ -644,11 +640,7 @@ class SettingsActivity : AppCompatActivity() {
             checked = prefs.showEmojiSuggestions
         ) { prefs.showEmojiSuggestions = it }
 
-        addSwitchItem(
-            title = "Đề xuất danh bạ (Suggest contacts)",
-            subtitle = "Sử dụng tên trong danh bạ cho mục đề xuất",
-            checked = prefs.suggestContacts
-        ) { prefs.suggestContacts = it }
+        // Bỏ toggle "Đề xuất danh bạ": trước đây không hoạt động (không nối danh bạ, không xin READ_CONTACTS).
 
         addSectionHeader("Sửa lỗi (Corrections)")
         addSwitchItem(

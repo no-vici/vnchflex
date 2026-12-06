@@ -111,20 +111,14 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getBoolean("pref_next_word_suggestions", true)
         set(v) = prefs.edit().putBoolean("pref_next_word_suggestions", v).apply()
 
-    /** Chặn từ phản cảm (Block offensive words) */
-    var blockOffensiveWords: Boolean
-        get() = prefs.getBoolean("pref_block_offensive_words", true)
-        set(v) = prefs.edit().putBoolean("pref_block_offensive_words", v).apply()
+    // Đã bỏ toggle "Chặn từ phản cảm": không lọc từ phản cảm; tôn trọng tự do nhập.
 
     /** Hiển thị đề xuất biểu tượng cảm xúc (Show emoji suggestions) */
     var showEmojiSuggestions: Boolean
         get() = prefs.getBoolean("pref_show_emoji_suggestions", true)
         set(v) = prefs.edit().putBoolean("pref_show_emoji_suggestions", v).apply()
 
-    /** Đề xuất danh bạ (Suggest contacts) */
-    var suggestContacts: Boolean
-        get() = prefs.getBoolean("pref_suggest_contacts", false)
-        set(v) = prefs.edit().putBoolean("pref_suggest_contacts", v).apply()
+    // Đã bỏ "Đề xuất danh bạ": trước đây không hoạt động + không xin READ_CONTACTS.
 
     /** Tự động sửa (Auto-correction) */
     var autoCorrection: Boolean
