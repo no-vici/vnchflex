@@ -128,6 +128,21 @@ class KeyboardCanvasView @JvmOverloads constructor(
     private var isGliding = false
     private var glidePointerId = -1
     private val glideKeys = StringBuilder()
+
+    // Spacebar cursor-control batching: gom steps trong ~24ms rồi flush một lần (giảm IPC + jitter)
+    private var pendingSpaceSteps = 0
+    private var spaceFlushScheduled = false
+    private val flushSpaceSwipeRunnable = object : Runnable {
+        override fun run() {
+            spaceFlushScheduled = false
+            val steps = pendingSpaceSteps
+            if (steps != 0) {
+                pendingSpaceSteps = 0
+                onSpaceCursorMove?.invoke(steps)
+            }
+        }
+    }
+
     private val reusedFm = Paint.FontMetrics()
     private var cachedThemeDark: Boolean? = null
     private var cachedKeyColor = 0
@@ -662,6 +677,9 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 }
                 pointers.clear()
                 stopBackspaceRepeat()
+                handler.removeCallbacks(flushSpaceSwipeRunnable)
+                spaceFlushScheduled = false
+                pendingSpaceSteps = 0
                 isGliding = false
                 glideKeys.clear()
                 glideTrailPoints.clear()
@@ -808,7 +826,12 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 val rawSteps = (dx / stepPx).toInt()
                 if (rawSteps != 0) {
                     tracker.spaceSwipeAnchorX += rawSteps * stepPx
-                    onSpaceCursorMove?.invoke(rawSteps)
+                    // Gom steps, flush một lần sau ~24ms thay vì invoke mỗi ACTION_MOVE
+                    pendingSpaceSteps += rawSteps
+                    if (!spaceFlushScheduled) {
+                        spaceFlushScheduled = true
+                        handler.postDelayed(flushSpaceSwipeRunnable, 24L)
+                    }
                 }
             }
             return
@@ -896,6 +919,13 @@ class KeyboardCanvasView @JvmOverloads constructor(
         }
 
         if (downKey?.role == KeyRole.SPACE && tracker.isSpaceSwiping) {
+            // Kết thúc space-swipe: flush phần steps còn dư trong batch
+            handler.removeCallbacks(flushSpaceSwipeRunnable)
+            spaceFlushScheduled = false
+            if (pendingSpaceSteps != 0) {
+                onSpaceCursorMove?.invoke(pendingSpaceSteps)
+                pendingSpaceSteps = 0
+            }
             return
         }
 

@@ -1257,8 +1257,10 @@ class VietKeyboardService : InputMethodService() {
             } else {
                 cachedSelEnd
             }
-            val maxLen = extracted?.text?.length ?: Int.MAX_VALUE
-            val targetPos = (baseEnd + steps).coerceIn(0, maxLen)
+            // Không dùng extracted.text.length làm maxLen: khi hintMaxChars>0, text bị cắt ngắn
+            // (mà selectionEnd vẫn là vị trí tuyệt đối trong toàn văn bản).
+            // Android tự clamp setSelection trong nội bộ; chỉ đảm bảo targetPos >= 0 phía mình.
+            val targetPos = (baseEnd + steps).coerceAtLeast(0)
             if (targetPos != baseEnd) {
                 markOwnIcEdit()
                 if (ic.setSelection(targetPos, targetPos)) {
