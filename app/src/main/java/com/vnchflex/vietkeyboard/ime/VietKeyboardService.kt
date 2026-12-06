@@ -334,6 +334,7 @@ class VietKeyboardService : InputMethodService() {
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
         inputSessionGeneration++
+        backspaceRepeating = false
         pendingSpaceRehydrateRunnable?.let { popupHandler.removeCallbacks(it) }
         pendingSpaceRehydrateRunnable = null
         spaceSwipeExpectedSelEnd = -1
@@ -491,6 +492,8 @@ class VietKeyboardService : InputMethodService() {
         cv.onHaptic = { isLong -> performKeyFeedback(cv, isLongPress = isLong) }
         cv.onLetterDown = { ch ->
             justExpandedMacroBeforeDown = justExpandedMacroWithSpace
+            // v1.6 touchNeighbors: nối cv.lastTouchNeighbor (keyboard) vào suggestion touch-neighbor
+            touchNeighbors.add(cv.lastTouchNeighbor)
             onChar(ch)
             if (shiftState == ShiftState.SHIFTED) {
                 shiftState = ShiftState.LOWER
@@ -517,6 +520,7 @@ class VietKeyboardService : InputMethodService() {
             }
         }
         cv.onBackspaceRepeatEnd = {
+            backspaceRepeating = false // redesign: chắc chắn clear repeat state khi kết thúc
             resyncAfterBackspaceRepeat()
             updateAutoCapitalization()
             updateSuggestions(vnEngine.composingText)
@@ -1169,6 +1173,7 @@ class VietKeyboardService : InputMethodService() {
         touchNeighbors.clear()
         } else if (currentTokenBuffer.isNotEmpty()) {
             currentTokenBuffer.deleteCharAt(currentTokenBuffer.length - 1)
+            if (touchNeighbors.isNotEmpty()) touchNeighbors.removeAt(touchNeighbors.lastIndex)
         }
 
         // 0. Gboard Glide Typing behavior: Single Backspace immediately after a glided word deletes the whole glided word
@@ -2178,8 +2183,8 @@ class VietKeyboardService : InputMethodService() {
         updateSuggestions("")
     }
 
-    private var forceRawAsciiForField: Boolean = false
-    private var noSuggestionsForField: Boolean = false
+    @Volatile private var forceRawAsciiForField: Boolean = false
+    @Volatile private var noSuggestionsForField: Boolean = false
     private var currentTargetPackage: String = ""
 
     private fun isBankingApp(pkg: String): Boolean {
@@ -2287,6 +2292,13 @@ class VietKeyboardService : InputMethodService() {
         applyPreferencesToView()
     }
 
+    override fun onFinishInput() {
+        // reset field flags trước khi rời field; onStartInput sẽ set lại
+        forceRawAsciiForField = false
+        noSuggestionsForField = false
+        super.onFinishInput()
+    }
+
     override fun onUpdateSelection(
         oldSelStart: Int, oldSelEnd: Int,
         newSelStart: Int, newSelEnd: Int,
@@ -2300,9 +2312,10 @@ class VietKeyboardService : InputMethodService() {
             if (isSelected != hasTextSelection) {
                 updateSelectionToolbarState(isSelected)
             }
-            if (System.currentTimeMillis() - lastOwnIcEditMs < 350L) return
+            // update cached selection trên mọi path, kể cả own-edit <350ms
             cachedSelStart = newSelStart
             cachedSelEnd = newSelEnd
+            if (System.currentTimeMillis() - lastOwnIcEditMs < 350L) return
             spaceSwipeExpectedSelEnd = -1
             if (oldSelStart == newSelStart && oldSelEnd == newSelEnd) return
             val ic = currentInputConnection
