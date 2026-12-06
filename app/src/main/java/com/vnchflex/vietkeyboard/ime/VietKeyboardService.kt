@@ -1524,7 +1524,14 @@ class VietKeyboardService : InputMethodService() {
         // v1.6 professional native emoji keyboard (Funput-like): search + categories + recents + glyph filtering + Gboard palette
         val emojiView = com.vnchflex.vietkeyboard.ime.emoji.EmojiKeyboardView(this).apply {
             layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
-            setBackgroundColor(getColor(R.color.keyboard_bg))
+            // bo tròn emoji selection window
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(R.color.keyboard_bg))
+                cornerRadius = 20f * density
+                setStroke((1f * density).toInt(), android.graphics.Color.argb(48, 0, 0, 0))
+            }
+            clipToOutline = true
+            outlineProvider = android.view.ViewOutlineProvider.BOUNDS
             updateGridColumns(widthPx)
             onEmojiSelected = { emoji ->
                 performKeyFeedback(this)
@@ -1538,6 +1545,12 @@ class VietKeyboardService : InputMethodService() {
         val popup = PopupWindow(emojiView, widthPx, heightPx, false).apply {
             isOutsideTouchable = true
             isTouchable = true
+            isClippingEnabled = true
+            // rounded window background
+            setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply {
+                setColor(android.graphics.Color.TRANSPARENT)
+                cornerRadius = 20f * density
+            })
         }
         popupRef = popup
         popup.showAtLocation(anchor.rootView, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL, 0, (56 * density).toInt())
