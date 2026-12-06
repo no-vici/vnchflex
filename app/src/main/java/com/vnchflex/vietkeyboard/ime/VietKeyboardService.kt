@@ -1526,19 +1526,44 @@ class VietKeyboardService : InputMethodService() {
         val cellSize = (44 * density).toInt()
         var popupRef: PopupWindow? = null
 
-        val adapter = android.widget.ArrayAdapter<String>(
-            this,
-            android.R.layout.simple_list_item_1,
-            emojis
-        )
+        val widthPx = (360 * density).toInt()
+        val heightPx = (280 * density).toInt()
+        // v1.6 fix: không quá nhiều columns + không cắt nửa phải.
+        // EmojiGridMetrics (Funput): CellDp=44, HorizontalInsetDp=8, columns = floor((widthDp-16)/44).coerceIn(7,10)
+        // Nhưng user báo 8 cột quá nhiều -> giảm còn tối đa 6 + MATCH_PARENT + không horizontal scroll.
+        val horizontalInsetDp = 8f
+        val widthDp = (widthPx / density)
+        val numColumns = kotlin.math.floor((widthDp - horizontalInsetDp * 2f) / 44f).toInt().coerceIn(5, 6)
+
+        val emojiAdapter = object : android.widget.BaseAdapter() {
+            override fun getCount(): Int = emojis.size
+            override fun getItem(position: Int): Any? = emojis.getOrNull(position)
+            override fun getItemId(position: Int): Long = position.toLong()
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup?): View {
+                val tv = (convertView as? TextView) ?: TextView(this@VietKeyboardService).apply {
+                    textSize = 22f
+                    gravity = android.view.Gravity.CENTER
+                    includeFontPadding = false
+                    setPadding(0, 0, 0, 0)
+                    layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, cellSize)
+                }
+                tv.text = emojis.getOrNull(position).orEmpty()
+                tv.layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, cellSize)
+                return tv
+            }
+        }
+
         val gridView = android.widget.GridView(this).apply {
-            numColumns = 8
+            this.numColumns = numColumns
             stretchMode = android.widget.GridView.STRETCH_COLUMN_WIDTH
+            setColumnWidth(cellSize)
             horizontalSpacing = (2 * density).toInt()
             verticalSpacing = (2 * density).toInt()
             setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
             setBackgroundColor(getColor(R.color.keyboard_bg))
-            this.adapter = adapter
+            isHorizontalScrollBarEnabled = false
+            layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+            adapter = emojiAdapter
             setOnItemClickListener { _, _, position, _ ->
                 val emoji = emojis.getOrNull(position).orEmpty()
                 if (emoji.isNotEmpty()) {
@@ -1548,9 +1573,6 @@ class VietKeyboardService : InputMethodService() {
                 }
             }
         }
-
-        val widthPx = (360 * density).toInt()
-        val heightPx = (280 * density).toInt()
         val popup = PopupWindow(gridView, widthPx, heightPx, false).apply {
             isOutsideTouchable = true
             isTouchable = true
