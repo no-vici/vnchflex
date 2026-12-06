@@ -344,6 +344,7 @@ class VietKeyboardService : InputMethodService() {
         }
         forceRawAsciiForField = shouldForceRawAsciiInput(attribute)
         noSuggestionsForField = shouldDisableSuggestions(attribute)
+        noAutoCapitalizationForField = shouldDisableAutoCapitalization(attribute)
         currentTargetPackage = attribute?.packageName.orEmpty()
         val nonComposingList = prefs.nonComposingPackages
         val isBanking = isBankingApp(currentTargetPackage)
@@ -669,6 +670,8 @@ class VietKeyboardService : InputMethodService() {
 
     private fun updateAutoCapitalization(beforeText: String? = null) {
         if (!prefs.autoCapitalization || shiftState == ShiftState.CAPS_LOCK) return
+        // Tôn trọng EditorInfo của field (browser search, URI, email, filter, no-suggestions, non-text, no-cap):
+        if (noAutoCapitalizationForField || forceRawAsciiForField) return
         val shouldCap = if (beforeText != null) {
             val trimmed = beforeText.trimEnd()
             beforeText.isEmpty() || trimmed.endsWith(".") || trimmed.endsWith("!") || trimmed.endsWith("?") || trimmed.endsWith("\n")
@@ -2200,6 +2203,7 @@ class VietKeyboardService : InputMethodService() {
 
     @Volatile private var forceRawAsciiForField: Boolean = false
     @Volatile private var noSuggestionsForField: Boolean = false
+    @Volatile private var noAutoCapitalizationForField: Boolean = false
     private var currentTargetPackage: String = ""
 
     private fun isBankingApp(pkg: String): Boolean {
@@ -2237,6 +2241,30 @@ class VietKeyboardService : InputMethodService() {
                 variation == android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
                 variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
         }
+        return false
+    }
+
+    private fun shouldDisableAutoCapitalization(info: EditorInfo?): Boolean {
+        if (info == null) return false
+        val klass = info.inputType and android.text.InputType.TYPE_MASK_CLASS
+        // không phải text -> không auto-cap
+        if (klass != android.text.InputType.TYPE_CLASS_TEXT) return true
+        val variation = info.inputType and android.text.InputType.TYPE_MASK_VARIATION
+        // browser search / filter / URI / email / password / web... không viết hoa
+        if (variation == android.text.InputType.TYPE_TEXT_VARIATION_URI ||
+            variation == android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
+            variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS ||
+            variation == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+            variation == android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+            variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+            variation == android.text.InputType.TYPE_TEXT_VARIATION_FILTER ||
+            variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
+        ) return true
+        // IME action search -> không auto-cap
+        val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
+        if (action == EditorInfo.IME_ACTION_SEARCH) return true
+        // app tắt suggestions -> không auto-cap
+        if ((info.inputType and android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0) return true
         return false
     }
 
@@ -2311,6 +2339,7 @@ class VietKeyboardService : InputMethodService() {
         // reset field flags trước khi rời field; onStartInput sẽ set lại
         forceRawAsciiForField = false
         noSuggestionsForField = false
+        noAutoCapitalizationForField = false
         super.onFinishInput()
     }
 
