@@ -25,6 +25,7 @@ class ClipboardStore(context: Context) {
         const val MAX_ITEMS = 20
     }
 
+    @Synchronized
     fun getItems(now: Long = System.currentTimeMillis()): List<ClipboardItem> {
         val raw = loadRaw()
         val valid = raw.filter { it.isPinned || (now - it.timestamp) <= UNPINNED_TTL_MS }
@@ -37,6 +38,7 @@ class ClipboardStore(context: Context) {
         )
     }
 
+    @Synchronized
     fun addClip(text: String, now: Long = System.currentTimeMillis()) {
         val trimmed = text
         if (trimmed.isBlank()) return
@@ -55,6 +57,7 @@ class ClipboardStore(context: Context) {
         saveRaw(pinned + unpinned)
     }
 
+    @Synchronized
     fun togglePin(id: String) {
         val current = loadRaw().map {
             if (it.id == id) it.copy(isPinned = !it.isPinned) else it
@@ -62,6 +65,7 @@ class ClipboardStore(context: Context) {
         saveRaw(current)
     }
 
+    @Synchronized
     fun delete(id: String) {
         val current = loadRaw().filterNot { it.id == id }
         saveRaw(current)

@@ -51,6 +51,14 @@ class ClipboardPanelController(
         editMode = false
     }
 
+    /** Re-render current items (khi clipboard thay đổi bên ngoài panel / capture). */
+    fun refresh() {
+        panelView?.let { render(it) }
+    }
+
+    /** View root để remove khi đóng panel (không render lại). */
+    fun panelRoot(): android.view.View? = panelView
+
     private fun render(root: LinearLayout) {
         root.removeAllViews()
         val items = if (prefs.enableClipboardHistory) store.getItems() else emptyList()

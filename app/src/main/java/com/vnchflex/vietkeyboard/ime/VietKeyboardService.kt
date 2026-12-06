@@ -68,7 +68,10 @@ class VietKeyboardService : InputMethodService() {
         val clip = clipboardManager?.primaryClip ?: return@OnPrimaryClipChangedListener
         if (clip.itemCount > 0) {
             val text = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
-            if (text.isNotBlank() && ::clipboardStore.isInitialized) clipboardStore.addClip(text)
+            if (text.isNotBlank() && ::clipboardStore.isInitialized) {
+                clipboardStore.addClip(text)
+                if (isClipboardPanelOpen) clipboardPanelController?.refresh() // không để entry lúc hiện lúc không khi panel đang mở
+            }
         }
     }
     private val learnExecutor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -1867,6 +1870,7 @@ class VietKeyboardService : InputMethodService() {
         val current = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
         if (current.isNotBlank()) {
             clipboardStore.addClip(current)
+            if (isClipboardPanelOpen) clipboardPanelController?.refresh()
         }
     }
 
@@ -1904,7 +1908,7 @@ class VietKeyboardService : InputMethodService() {
     private fun closeClipboardPanel() {
         val root = keyboardView?.findViewById<LinearLayout>(R.id.keyboard_root) ?: return
         clipboardPanelController?.resetEditMode()
-        root.removeView(clipboardPanelController?.createOrUpdateView(0))
+        root.removeView(clipboardPanelController?.panelRoot()) // không createOrUpdateView lại khi đóng
         root.findViewById<View>(R.id.top_strip_container)?.visibility =
             if (prefs.showSuggestionStrip) View.VISIBLE else View.GONE
         showMode(mode)
