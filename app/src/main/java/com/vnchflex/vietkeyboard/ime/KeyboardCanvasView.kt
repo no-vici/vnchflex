@@ -128,18 +128,15 @@ class KeyboardCanvasView @JvmOverloads constructor(
     private var isGliding = false
     private var glidePointerId = -1
     private val glideKeys = StringBuilder()
-    private var pendingSpaceSteps = 0
-    private var spaceFlushScheduled = false
-    private val flushSpaceSwipeRunnable = object : Runnable {
-        override fun run() {
-            spaceFlushScheduled = false
-            if (pendingSpaceSteps != 0) {
-                val steps = pendingSpaceSteps
-                pendingSpaceSteps = 0
-                onSpaceCursorMove?.invoke(steps)
-            }
-        }
-    }
+    private val reusedFm = Paint.FontMetrics()
+    private var cachedThemeDark: Boolean? = null
+    private var cachedKeyColor = 0
+    private var cachedFuncColor = 0
+    private var cachedPressedColor = 0
+    private var cachedTextColor = 0
+    private var cachedHintColor = 0
+    private var cachedShadowColor = 0
+    private val enterColorInt = 0xFF1A73E8.toInt()
     private val glideTrailPoints = ArrayList<Pair<Float, Float>>(64)
     private val fadingTrailPoints = ArrayList<Pair<Float, Float>>(64)
     private var fadeStartMs: Long = 0L
@@ -357,13 +354,22 @@ class KeyboardCanvasView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val cornerR = 6.5f * density
-        val keyColor = context.getColor(if (isDarkTheme) R.color.key_bg_dark else R.color.key_bg)
-        val funcColor = context.getColor(if (isDarkTheme) R.color.key_func_bg_dark else R.color.key_func_bg)
-        val pressedColor = Color.parseColor(if (isDarkTheme) "#FF4A4E54" else "#FFD0D6DF")
-        val enterColor = Color.parseColor("#FF1A73E8")
-        val textColor = context.getColor(if (isDarkTheme) R.color.key_text_dark else R.color.key_text)
-        val hintColor = context.getColor(R.color.key_hint)
-        keyShadowPaint.color = Color.parseColor(if (isDarkTheme) "#55000000" else "#22000000")
+        if (cachedThemeDark != isDarkTheme) {
+            cachedThemeDark = isDarkTheme
+            cachedKeyColor = context.getColor(if (isDarkTheme) R.color.key_bg_dark else R.color.key_bg)
+            cachedFuncColor = context.getColor(if (isDarkTheme) R.color.key_func_bg_dark else R.color.key_func_bg)
+            cachedPressedColor = if (isDarkTheme) 0xFF4A4E54.toInt() else 0xFFD0D6DF.toInt()
+            cachedTextColor = context.getColor(if (isDarkTheme) R.color.key_text_dark else R.color.key_text)
+            cachedHintColor = context.getColor(R.color.key_hint)
+            cachedShadowColor = if (isDarkTheme) 0x55000000 else 0x22000000
+        }
+        val keyColor = cachedKeyColor
+        val funcColor = cachedFuncColor
+        val pressedColor = cachedPressedColor
+        val enterColor = enterColorInt
+        val textColor = cachedTextColor
+        val hintColor = cachedHintColor
+        keyShadowPaint.color = cachedShadowColor
 
         // Collect pressed keys across active pointers
         var pressedKey1: KeySpec? = null
@@ -433,8 +439,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
                         KeyRole.NUMBER -> 17f * scaledDensity
                         else -> 21f * scaledDensity
                     }
-                    val fm = primaryTextPaint.fontMetrics
-                    val centerY = r.centerY() - (fm.ascent + fm.descent) / 2f +
+                    primaryTextPaint.getFontMetrics(reusedFm)
+                    val centerY = r.centerY() - (reusedFm.ascent + reusedFm.descent) / 2f +
                         if (key.role == KeyRole.COMMA && key.secondaryLabel != null) 4f * density else 0f
                     canvas.drawText(key.primaryLabel, r.centerX(), centerY, primaryTextPaint)
 
@@ -548,7 +554,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
             val cx = left + 4f * density + i * cellW + cellW / 2f
             if (i == selectedIdx) {
                 tempRect.set(cx - cellW / 2f + 2f * density, top + 3f * density, cx + cellW / 2f - 2f * density, top + cellH - 3f * density)
-                keyBgPaint.color = Color.parseColor("#FF1A73E8")
+                keyBgPaint.color = enterColorInt
                 canvas.drawRoundRect(tempRect, 7f * density, 7f * density, keyBgPaint)
             }
             primaryTextPaint.color = if (i == selectedIdx) Color.WHITE else textColor
@@ -646,9 +652,6 @@ class KeyboardCanvasView @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_CANCEL -> {
-                handler.removeCallbacks(flushSpaceSwipeRunnable)
-                spaceFlushScheduled = false
-                pendingSpaceSteps = 0
                 for (i in 0 until pointers.size()) {
                     val tracker = pointers.valueAt(i)
                     tracker.longPressRunnable?.let { handler.removeCallbacks(it) }
@@ -893,12 +896,6 @@ class KeyboardCanvasView @JvmOverloads constructor(
         }
 
         if (downKey?.role == KeyRole.SPACE && tracker.isSpaceSwiping) {
-            handler.removeCallbacks(flushSpaceSwipeRunnable)
-            spaceFlushScheduled = false
-            if (pendingSpaceSteps != 0) {
-                onSpaceCursorMove?.invoke(pendingSpaceSteps)
-                pendingSpaceSteps = 0
-            }
             return
         }
 

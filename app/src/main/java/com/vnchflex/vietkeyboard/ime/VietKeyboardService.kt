@@ -54,6 +54,10 @@ class VietKeyboardService : InputMethodService() {
     private val enComposing = StringBuilder()
     private val currentTokenBuffer = StringBuilder()
     private val touchNeighbors = mutableListOf<Char?>()
+    private val reusedExtractedTextReq = android.view.inputmethod.ExtractedTextRequest().apply {
+        hintMaxChars = 64
+        hintMaxLines = 1
+    }
     private lateinit var clipboardStore: ClipboardStore
     private var clipboardPanelController: ClipboardPanelController? = null
     private var isClipboardPanelOpen = false
@@ -493,7 +497,7 @@ class VietKeyboardService : InputMethodService() {
                 if (isFirst) {
                     markOwnIcEdit()
                     vnEngine.commit(ic)
-                    val extracted = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)
+                    val extracted = ic.getExtractedText(reusedExtractedTextReq, 0)
                     if (extracted != null && extracted.selectionEnd >= 0) {
                         canvasGestureBaseEnd = extracted.selectionEnd
                         canvasGestureBeforeText = ic.getTextBeforeCursor(512, 0)?.toString().orEmpty()
@@ -702,7 +706,7 @@ class VietKeyboardService : InputMethodService() {
                         if (ic != null) {
                             markOwnIcEdit()
                             vnEngine.commit(ic)
-                            val extracted = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)
+                            val extracted = ic.getExtractedText(reusedExtractedTextReq, 0)
                             if (extracted != null && extracted.selectionEnd >= 0) {
                                 gestureBaseEnd = extracted.selectionEnd
                                 gestureBeforeText = ic.getTextBeforeCursor(512, 0)?.toString().orEmpty()
@@ -1245,7 +1249,7 @@ class VietKeyboardService : InputMethodService() {
         val now = System.currentTimeMillis()
         var movedBySetSelection = false
         if (cachedSelEnd >= 0 || spaceSwipeExpectedSelEnd >= 0) {
-            val extracted = ic.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)
+            val extracted = ic.getExtractedText(reusedExtractedTextReq, 0)
             val baseEnd = if (spaceSwipeExpectedSelEnd >= 0 && now - spaceSwipeLastStepMs < 350L) {
                 spaceSwipeExpectedSelEnd
             } else if (extracted != null && extracted.selectionEnd >= 0) {
@@ -1966,6 +1970,11 @@ class VietKeyboardService : InputMethodService() {
      * Reuses fixed slots to avoid view churn on every keystroke.
      */
     private fun updateSuggestions(prefix: String) {
+        if (forceRawAsciiForField || noSuggestionsForField) {
+            canvasView?.prioritizedNextChars = emptySet()
+            suggestionSlots.forEach { it.text = ""; it.visibility = View.INVISIBLE }
+            return
+        }
         val bar = suggestionBar ?: return
         if (suggestionSlots.isEmpty()) initSuggestionSlots()
         if (!prefs.showSuggestionStrip || mode != Mode.LETTERS) {
