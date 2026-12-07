@@ -71,6 +71,15 @@ class ClipboardStore(context: Context) {
         saveRaw(current)
     }
 
+    @Synchronized
+    fun updateText(id: String, newText: String) {
+        if (newText.isBlank()) return
+        val current = loadRaw().map {
+            if (it.id == id) it.copy(text = newText) else it
+        }
+        saveRaw(current)
+    }
+
     private fun loadRaw(): List<ClipboardItem> {
         val json = prefs.getString(KEY_ITEMS, null) ?: return emptyList()
         return try {

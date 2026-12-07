@@ -333,6 +333,41 @@ class ClipboardPanelController(
         }
         card.addView(textView)
 
+        card.setOnLongClickListener { view ->
+            onHaptic(view)
+            val popup = android.widget.PopupMenu(context, view)
+            popup.menu.add(0, 1, 0, "Dán")
+            popup.menu.add(0, 2, 1, "Sửa")
+            popup.menu.add(0, 3, 2, if (item.isPinned) "Bỏ ghim" else "Ghim")
+            popup.menu.add(0, 4, 3, "Xóa")
+            popup.setOnMenuItemClickListener { menuItem ->
+                when (menuItem.itemId) {
+                    1 -> {
+                        onPaste(item.text)
+                        onClose()
+                        true
+                    }
+                    2 -> {
+                        showEditItemDialog(root, item)
+                        true
+                    }
+                    3 -> {
+                        store.togglePin(item.id)
+                        render(root)
+                        true
+                    }
+                    4 -> {
+                        store.delete(item.id)
+                        render(root)
+                        true
+                    }
+                    else -> false
+                }
+            }
+            popup.show()
+            true
+        }
+
         card.setOnClickListener {
             onHaptic(card)
             if (editMode) {
@@ -405,4 +440,39 @@ class ClipboardPanelController(
     }
 
     private fun dp(value: Int): Int = (value * density).toInt()
+
+    private fun showEditItemDialog(root: LinearLayout, item: ClipboardItem) {
+        val input = android.widget.EditText(context).apply {
+            setText(item.text)
+            setSelection(text?.length ?: 0)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        val dialog = android.app.AlertDialog.Builder(context)
+            .setTitle("Sửa mục bảng nhớ tạm")
+            .setView(input)
+            .setPositiveButton("Lưu") { _, _ ->
+                val updated = input.text?.toString().orEmpty()
+                if (updated.isNotBlank()) {
+                    store.updateText(item.id, updated)
+                    render(root)
+                }
+            }
+            .setNeutralButton("Lưu & Dán") { _, _ ->
+                val updated = input.text?.toString().orEmpty()
+                if (updated.isNotBlank()) {
+                    store.updateText(item.id, updated)
+                    onPaste(updated)
+                    onClose()
+                }
+            }
+            .setNegativeButton("Hủy", null)
+            .create()
+        dialog.window?.let { win ->
+            val lp = win.attributes
+            lp.token = root.windowToken
+            lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
+            win.attributes = lp
+        }
+        dialog.show()
+    }
 }
