@@ -52,6 +52,7 @@ class EmojiPanelController(
         val fullBottomOffset = (56 * density).toInt()
         val x = ((dm.widthPixels - widthPx) / 2).coerceAtLeast(0)
         val y = (dm.heightPixels - fullBottomOffset - heightPx).coerceAtLeast(0)
+        activePopup?.isOutsideTouchable = true
         activePopup?.update(x, y, widthPx, heightPx)
     }
 
@@ -91,9 +92,11 @@ class EmojiPanelController(
                 setSearchMode(searching)
                 if (searching) {
                     val y = (dm.heightPixels - searchBottomOffset - searchBarHeightPx).coerceAtLeast(0)
+                    popupRef?.isOutsideTouchable = false
                     popupRef?.update(centerX, y, widthPx, searchBarHeightPx)
                 } else {
                     val y = (dm.heightPixels - fullBottomOffset - heightPx).coerceAtLeast(0)
+                    popupRef?.isOutsideTouchable = true
                     popupRef?.update(centerX, y, widthPx, heightPx)
                 }
             }
