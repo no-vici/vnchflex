@@ -335,36 +335,34 @@ class ClipboardPanelController(
 
         card.setOnLongClickListener { view ->
             onHaptic(view)
-            val popup = android.widget.PopupMenu(context, view)
-            popup.menu.add(0, 1, 0, "Dán")
-            popup.menu.add(0, 2, 1, "Sửa")
-            popup.menu.add(0, 3, 2, if (item.isPinned) "Bỏ ghim" else "Ghim")
-            popup.menu.add(0, 4, 3, "Xóa")
-            popup.setOnMenuItemClickListener { menuItem ->
-                when (menuItem.itemId) {
-                    1 -> {
-                        onPaste(item.text)
-                        onClose()
-                        true
+            val pinLabel = if (item.isPinned) "Bỏ ghim" else "Ghim"
+            val options = arrayOf("Dán", "Sửa", pinLabel, "Xóa")
+            val menuDialog = android.app.AlertDialog.Builder(context)
+                .setItems(options) { _, which ->
+                    when (which) {
+                        0 -> {
+                            onPaste(item.text)
+                            onClose()
+                        }
+                        1 -> showEditItemDialog(root, item)
+                        2 -> {
+                            store.togglePin(item.id)
+                            render(root)
+                        }
+                        3 -> {
+                            store.delete(item.id)
+                            render(root)
+                        }
                     }
-                    2 -> {
-                        showEditItemDialog(root, item)
-                        true
-                    }
-                    3 -> {
-                        store.togglePin(item.id)
-                        render(root)
-                        true
-                    }
-                    4 -> {
-                        store.delete(item.id)
-                        render(root)
-                        true
-                    }
-                    else -> false
                 }
+                .create()
+            menuDialog.window?.let { win ->
+                val lp = win.attributes
+                lp.token = root.windowToken
+                lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
+                win.attributes = lp
             }
-            popup.show()
+            menuDialog.show()
             true
         }
 
