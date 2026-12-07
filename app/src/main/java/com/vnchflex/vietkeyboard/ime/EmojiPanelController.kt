@@ -82,8 +82,9 @@ class EmojiPanelController(
             outlineProvider = ViewOutlineProvider.BOUNDS
             updateGridColumns(widthPx)
             onEmojiSelected = { emoji ->
-                this@EmojiPanelController.onEmojiSelected(this, emoji)
+                isSearchActive = false
                 popupRef?.dismiss()
+                this@EmojiPanelController.onEmojiSelected(this, emoji)
             }
             onLettersRequested = { popupRef?.dismiss() }
             onBackspaceRequested = onBackspace
