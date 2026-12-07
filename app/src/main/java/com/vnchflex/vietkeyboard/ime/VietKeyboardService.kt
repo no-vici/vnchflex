@@ -70,7 +70,9 @@ class VietKeyboardService : InputMethodService() {
             val text = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
             if (text.isNotBlank() && ::clipboardStore.isInitialized) {
                 clipboardStore.addClip(text)
-                if (isClipboardPanelOpen) clipboardPanelController?.refresh() // không để entry lúc hiện lúc không khi panel đang mở
+                popupHandler.post {
+                    if (isClipboardPanelOpen) clipboardPanelController?.refresh()
+                }
             }
         }
     }
@@ -311,8 +313,15 @@ class VietKeyboardService : InputMethodService() {
         }
     }
 
+    private fun activeIc(): android.view.inputmethod.InputConnection? {
+        if (isClipboardPanelOpen && clipboardPanelController?.isEditingItem == true) {
+            return clipboardPanelController?.editInputConnection
+        }
+        return currentInputConnection
+    }
+
     private fun replaceLastGlideWordOrAccept(word: String) {
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         if (lastGlideCommittedLength > 0) {
             ic.beginBatchEdit()
             ic.deleteSurroundingText(lastGlideCommittedLength, 0)
@@ -331,6 +340,14 @@ class VietKeyboardService : InputMethodService() {
     private fun isGestureNavigation(): Boolean {
         val resId = resources.getIdentifier("config_navBarInteractionMode", "integer", "android")
         return if (resId > 0) resources.getInteger(resId) == 2 else false
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        if (prefs.enableClipboardHistory) {
+            captureCurrentClipboard()
+            popupHandler.postDelayed({ captureCurrentClipboard() }, 150L)
+        }
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
@@ -555,7 +572,7 @@ class VietKeyboardService : InputMethodService() {
             updateSuggestions(vnEngine.composingText)
         }
         cv.onBackspaceGestureSelect = { wordsCount, isFirst ->
-            val ic = currentInputConnection
+            val ic = activeIc()
             if (ic != null) {
                 if (isFirst) {
                     markOwnIcEdit()
@@ -585,7 +602,7 @@ class VietKeyboardService : InputMethodService() {
             }
         }
         cv.onBackspaceGestureFinish = { wordsCount, cancelled ->
-            val ic = currentInputConnection
+            val ic = activeIc()
             if (ic != null && canvasGestureBaseEnd >= 0) {
                 if (!cancelled && wordsCount > 0) {
                     markOwnIcEdit()
@@ -615,7 +632,7 @@ class VietKeyboardService : InputMethodService() {
         cv.onGlideStart = {
             dismissKeyPopup()
             dismissAltPopup()
-            currentInputConnection?.let { ic ->
+            activeIc()?.let { ic ->
                 if (vnEngine.isComposing) {
                     vnEngine.undoLastChar(ic)
                 } else if (!isVietnameseMode && enComposing.isNotEmpty()) {
@@ -629,7 +646,7 @@ class VietKeyboardService : InputMethodService() {
         }
         cv.onGlideCompleteWithPoints = { swipedKeys, normPts ->
             dismissKeyPopup()
-            val ic = currentInputConnection
+            val ic = activeIc()
             if (ic != null && mode == Mode.LETTERS) {
                 vnEngine.commit(ic)
                 // v1.5 #5: GlideDecoder (kể cả ONNX predictNeuralSequence + DTW ~6k từ) chạy nền,
@@ -652,7 +669,7 @@ class VietKeyboardService : InputMethodService() {
                         } catch (_: Throwable) { emptyList() }
                         popupHandler.post {
                             if (mode != Mode.LETTERS) return@post
-                            val curIc = currentInputConnection ?: return@post
+                            val curIc = activeIc() ?: return@post
                             val best = candidates.firstOrNull()
                             if (best != null) {
                                 val out = if (shiftState != ShiftState.LOWER) {
@@ -868,7 +885,7 @@ class VietKeyboardService : InputMethodService() {
 
     private fun tryExpandMacroOnTrigger(c: Char): Boolean {
         if (!prefs.macroEnabled || !isMacroTrigger(c)) return false
-        val ic = currentInputConnection ?: return false
+        val ic = activeIc() ?: return false
         markOwnIcEdit()
         val finishedWord = if (isVietnameseMode) vnEngine.composingText else enComposing.toString()
         val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedWord
@@ -903,7 +920,7 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun onSecondarySymbol(symbol: String) {
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         // Nếu ký hiệu phụ là chữ cái tiếng Việt (vd: phím D có ký hiệu phụ 'đ'/'Đ' chuẩn Gboard Tiếng Việt),
         // tự động khớp chữ HOA/thường theo trạng thái Shift và đưa vào bộ gõ.
         if (symbol.length == 1 && symbol[0].isLetter()) {
@@ -952,7 +969,7 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun onSpacePressed(): Boolean {
-        val ic = currentInputConnection ?: return false
+        val ic = activeIc() ?: return false
         markOwnIcEdit()
         if (justInsertedAutoSpaceAfterPunct) {
             justInsertedAutoSpaceAfterPunct = false
@@ -980,7 +997,7 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun onPunctuation(c: Char) {
-        val ic = currentInputConnection
+        val ic = activeIc()
         ic?.beginBatchEdit()
         if (justExpandedMacroWithSpace && c in ".,;:!?") {
             justExpandedMacroWithSpace = false
@@ -1016,7 +1033,7 @@ class VietKeyboardService : InputMethodService() {
         }
         lastGlideCommittedLength = 0
         if (altPopup?.isShowing == true) dismissAltPopup()
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         markOwnIcEdit()
         if (mode != Mode.LETTERS) {
             commitRaw(c.toString())
@@ -1151,7 +1168,7 @@ class VietKeyboardService : InputMethodService() {
         lastGlideCommittedLength = 0
         justExpandedMacroWithSpace = false
         if (altPopup?.isShowing == true) dismissAltPopup()
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         markOwnIcEdit()
         // Atomic commit: tránh để editor nhận một sự kiện finishComposingText riêng
         // rồi mới nhận ký hiệu, vì nó có thể tự "sửa" hóa -> hoá trước khi chèn ký hiệu.
@@ -1168,7 +1185,7 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun resyncAfterBackspaceRepeat() {
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         if (mode != Mode.LETTERS || !isVietnameseMode) {
             vnEngine.reset()
             return
@@ -1190,7 +1207,7 @@ class VietKeyboardService : InputMethodService() {
             emojiPanelController.backspaceSearchText()
             return
         }
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         markOwnIcEdit()
         val now = System.currentTimeMillis()
         justExpandedMacroWithSpace = false
@@ -1336,7 +1353,7 @@ class VietKeyboardService : InputMethodService() {
         if (steps == 0) return
         // clamp magnitude để tránh steps cực lớn/fragile (fallback KeyEvent đã coerceAtMost(8))
         val steps = steps.coerceIn(-8, 8)
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         pendingSpaceRehydrateRunnable?.let { popupHandler.removeCallbacks(it) }
         if (isVietnameseMode && vnEngine.isComposing) {
             vnEngine.commit(ic)
@@ -1392,15 +1409,15 @@ class VietKeyboardService : InputMethodService() {
             val expectedGen = inputSessionGeneration
             val runnable = Runnable {
                 if (inputSessionGeneration != expectedGen) return@Runnable
-                val activeIc = currentInputConnection ?: return@Runnable
+                val targetIc = activeIc() ?: return@Runnable
                 if (vnEngine.isComposing) return@Runnable
-                val before = activeIc.getTextBeforeCursor(64, 0)?.toString().orEmpty()
-                val after = activeIc.getTextAfterCursor(64, 0)?.toString().orEmpty()
+                val before = targetIc.getTextBeforeCursor(64, 0)?.toString().orEmpty()
+                val after = targetIc.getTextAfterCursor(64, 0)?.toString().orEmpty()
                 val beforeWord = before.takeLastWhile { it.isLetter() }
                 val afterWord = after.takeWhile { it.isLetter() }
                 val fullWord = beforeWord + afterWord
                 if (fullWord.isNotEmpty() && beforeWord.isNotEmpty()) {
-                    if (vnEngine.rehydrateFromRing(fullWord, activeIc, beforeWord.length, afterWord.length)) {
+                    if (vnEngine.rehydrateFromRing(fullWord, targetIc, beforeWord.length, afterWord.length)) {
                         scheduleSuggestionsUpdate(fullWord)
                     }
                 }
@@ -1569,7 +1586,7 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun undoDownLetterCommit() {
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         markOwnIcEdit()
         if (mode == Mode.LETTERS && isVietnameseMode) {
             if (!vnEngine.undoLastChar(ic)) {
@@ -1586,7 +1603,7 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun undoDownSpaceCommit() {
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         markOwnIcEdit()
         ic.deleteSurroundingText(1, 0)
         lastCommittedChar = prevCommittedChar
@@ -1594,7 +1611,7 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun undoDownPunctuationCommit(punct: Char) {
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         markOwnIcEdit()
         val deleteLen = if (prefs.autoSpaceAfterPunctuation && punct in ",.!?") 2 else 1
         ic.deleteSurroundingText(deleteLen, 0)
@@ -1665,7 +1682,7 @@ class VietKeyboardService : InputMethodService() {
         currentTokenBuffer.clear()
         touchNeighbors.clear()
         justExpandedMacroWithSpace = false
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         markOwnIcEdit()
         if (vnEngine.isComposing) {
             vnEngine.reset(ic)
@@ -1692,7 +1709,7 @@ class VietKeyboardService : InputMethodService() {
         justExpandedMacroWithSpace = false
         lastGlideCommittedLength = 0
         trackCommittedChar('\n')
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         markOwnIcEdit()
         vnEngine.commit(ic)
         ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
@@ -1899,7 +1916,22 @@ class VietKeyboardService : InputMethodService() {
             onClose = { closeClipboardPanel() },
             onCaptureCurrentClip = { captureCurrentClipboard() },
             onHaptic = { view -> performKeyFeedback(view) }
-        ).also { clipboardPanelController = it }
+        ).apply {
+            onEditingStateChanged = { editing ->
+                activeIc()?.let { vnEngine.commit(it) }
+                vnEngine.reset()
+                enComposing.clear()
+                currentTokenBuffer.clear()
+                setClipboardInlineEditLayout(editing)
+            }
+            onEditCursorMoved = {
+                if (vnEngine.isComposing) {
+                    editInputConnection?.let { vnEngine.commit(it) } ?: vnEngine.reset()
+                }
+                enComposing.clear()
+                currentTokenBuffer.clear()
+            }
+        }.also { clipboardPanelController = it }
 
         val targetHeight = root.height
         val panel = controller.createOrUpdateView(targetHeight)
@@ -1918,8 +1950,35 @@ class VietKeyboardService : InputMethodService() {
         popupHandler.post { controller.refresh() }
     }
 
+    private fun setClipboardInlineEditLayout(editing: Boolean) {
+        val root = keyboardView?.findViewById<LinearLayout>(R.id.keyboard_root) ?: return
+        val panel = clipboardPanelController?.panelRoot() ?: return
+        val canvas = canvasView ?: return
+        if (editing) {
+            vnEngine.renderMode = VietnameseEngine.RenderMode.COMPOSING
+            vnEngine.allowRehydrate = true
+            panel.layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                (135 * resources.displayMetrics.density).toInt()
+            )
+            canvas.visibility = View.VISIBLE
+        } else {
+            vnEngine.configureForTargetPackage(
+                packageName = currentTargetPackage,
+                customPackages = prefs.nonComposingPackages,
+                useKeyDeleteForBanking = prefs.bankingNoDeleteMode
+            )
+            panel.layoutParams = LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                root.height.takeIf { it > 0 } ?: (260 * resources.displayMetrics.density).toInt()
+            )
+            canvas.visibility = View.GONE
+        }
+    }
+
     private fun closeClipboardPanel() {
         val root = keyboardView?.findViewById<LinearLayout>(R.id.keyboard_root) ?: return
+        clipboardPanelController?.dismissMenus()
         clipboardPanelController?.resetEditMode()
         root.removeView(clipboardPanelController?.panelRoot()) // không createOrUpdateView lại khi đóng
         root.findViewById<View>(R.id.top_strip_container)?.visibility =
@@ -2185,7 +2244,7 @@ class VietKeyboardService : InputMethodService() {
         currentTokenBuffer.clear()
         touchNeighbors.clear()
         justExpandedMacroWithSpace = false
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         markOwnIcEdit()
         val textToCommit = if (vnEngine.stripAccentsOnCommit) {
             com.vnchflex.vietkeyboard.engine.DiacriticUtils.strip(word)
@@ -2329,7 +2388,7 @@ class VietKeyboardService : InputMethodService() {
     }
 
     private fun syncContextFromEditor() {
-        val ic = currentInputConnection ?: return
+        val ic = activeIc() ?: return
         val before = ic.getTextBeforeCursor(64, 0)?.toString().orEmpty()
         val committedPart = if (vnEngine.isComposing && before.endsWith(vnEngine.composingText)) {
             before.dropLast(vnEngine.composingText.length)

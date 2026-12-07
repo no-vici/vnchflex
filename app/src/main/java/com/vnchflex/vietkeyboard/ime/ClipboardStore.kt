@@ -18,6 +18,7 @@ data class ClipboardItem(
  */
 class ClipboardStore(context: Context) {
     private val prefs = context.getSharedPreferences("vnchflex_clipboard", Context.MODE_PRIVATE)
+    private var cachedItems: MutableList<ClipboardItem>? = null
 
     companion object {
         private const val KEY_ITEMS = "clipboard_items_json"
@@ -40,16 +41,23 @@ class ClipboardStore(context: Context) {
 
     @Synchronized
     fun addClip(text: String, now: Long = System.currentTimeMillis()) {
-        val trimmed = text
-        if (trimmed.isBlank()) return
-        val current = loadRaw().filter { it.isPinned || (now - it.timestamp) <= UNPINNED_TTL_MS }.toMutableList()
-        val existingIdx = current.indexOfFirst { it.text == trimmed }
+        // Loại bỏ ký tự zero-width / điều khiển vô hình gây ra entry trắng trơn
+        val sanitized = text
+            .replace(Regex("[\\u200B-\\u200D\\uFEFF\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]"), "")
+            .trim()
+        if (sanitized.isEmpty()) return
+
+        val current = loadRaw()
+            .filter { it.isPinned || (now - it.timestamp) <= UNPINNED_TTL_MS }
+            .toMutableList()
+        val existingIdx = current.indexOfFirst { it.text == sanitized }
         if (existingIdx >= 0) {
             val existing = current.removeAt(existingIdx)
             current.add(0, existing.copy(timestamp = now))
         } else {
-            val id = "${now}_${trimmed.hashCode()}"
-            current.add(0, ClipboardItem(id = id, text = trimmed, timestamp = now, isPinned = false))
+            val baseId = "clip_${now}_${sanitized.hashCode()}"
+            val id = if (current.any { it.id == baseId }) "${baseId}_${System.nanoTime()}" else baseId
+            current.add(0, ClipboardItem(id = id, text = sanitized, timestamp = now, isPinned = false))
         }
         // Keep pinned items + most recent unpinned up to MAX_ITEMS
         val pinned = current.filter { it.isPinned }
@@ -81,17 +89,20 @@ class ClipboardStore(context: Context) {
     }
 
     private fun loadRaw(): List<ClipboardItem> {
+        cachedItems?.let { return it.toList() }
         val json = prefs.getString(KEY_ITEMS, null) ?: return emptyList()
-        return try {
+        val parsed = try {
             val arr = JSONArray(json)
             buildList(arr.length()) {
                 for (i in 0 until arr.length()) {
                     val obj = arr.getJSONObject(i)
+                    val text = obj.optString("text", "")
+                    if (text.isBlank()) continue
                     add(
                         ClipboardItem(
-                            id = obj.getString("id"),
-                            text = obj.getString("text"),
-                            timestamp = obj.getLong("timestamp"),
+                            id = obj.optString("id").ifBlank { java.util.UUID.randomUUID().toString() },
+                            text = text,
+                            timestamp = obj.optLong("timestamp", System.currentTimeMillis()),
                             isPinned = obj.optBoolean("isPinned", false)
                         )
                     )
@@ -100,9 +111,12 @@ class ClipboardStore(context: Context) {
         } catch (_: Exception) {
             emptyList()
         }
+        cachedItems = parsed.toMutableList()
+        return parsed
     }
 
     private fun saveRaw(items: List<ClipboardItem>) {
+        cachedItems = items.toMutableList()
         val arr = JSONArray()
         for (item in items) {
             arr.put(

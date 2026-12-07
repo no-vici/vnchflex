@@ -31,6 +31,23 @@ class ClipboardPanelController(
     private val density = context.resources.displayMetrics.density
     private var editMode = false
     private var panelView: LinearLayout? = null
+    private var activeItemMenu: android.widget.PopupWindow? = null
+    private var editingItem: ClipboardItem? = null
+    private var activeEditInput: android.widget.EditText? = null
+
+    var editInputConnection: android.view.inputmethod.InputConnection? = null
+        private set
+
+    var onEditingStateChanged: ((Boolean) -> Unit)? = null
+    var onEditCursorMoved: (() -> Unit)? = null
+
+    val isEditingItem: Boolean
+        get() = editingItem != null
+
+    fun dismissMenus() {
+        activeItemMenu?.dismiss()
+        activeItemMenu = null
+    }
 
     fun createOrUpdateView(targetHeightPx: Int): View {
         val root = panelView ?: LinearLayout(context).apply {
@@ -49,6 +66,11 @@ class ClipboardPanelController(
 
     fun resetEditMode() {
         editMode = false
+        editingItem = null
+        activeEditInput = null
+        editInputConnection = null
+        dismissMenus()
+        onEditingStateChanged?.invoke(false)
     }
 
     /** Re-render current items (khi clipboard thay đổi bên ngoài panel / capture). */
@@ -61,6 +83,13 @@ class ClipboardPanelController(
 
     private fun render(root: LinearLayout) {
         root.removeAllViews()
+        val currentEdit = editingItem
+        if (currentEdit != null) {
+            renderInlineEditor(root, currentEdit)
+            return
+        }
+        activeEditInput = null
+        editInputConnection = null
         val items = if (prefs.enableClipboardHistory) store.getItems() else emptyList()
         if (!prefs.enableClipboardHistory || items.isEmpty()) {
             editMode = false
@@ -307,6 +336,21 @@ class ClipboardPanelController(
             actionRow.addView(spacer)
 
             if (editMode) {
+                val editItemBtn = TextView(context).apply {
+                    text = "✎"
+                    textSize = 14f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#1A73E8"))
+                    setPadding(dp(6), 0, dp(6), 0)
+                    setOnClickListener {
+                        onHaptic(this)
+                        dismissMenus()
+                        editingItem = item
+                        render(root)
+                    }
+                }
+                actionRow.addView(editItemBtn)
+
                 val deleteBtn = TextView(context).apply {
                     text = "✕"
                     textSize = 14f
@@ -325,7 +369,7 @@ class ClipboardPanelController(
         }
 
         val textView = TextView(context).apply {
-            text = item.text.trim()
+            text = item.text.trim().replace(Regex("\\s+"), " ")
             textSize = 13.5f
             maxLines = 4
             ellipsize = TextUtils.TruncateAt.END
@@ -335,34 +379,70 @@ class ClipboardPanelController(
 
         card.setOnLongClickListener { view ->
             onHaptic(view)
+            dismissMenus()
+
+            val menuBox = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                background = roundedCardBg(
+                    context.getColor(R.color.popup_bg),
+                    12f,
+                    strokeColor = Color.parseColor("#331A73E8")
+                )
+                elevation = 8f * density
+                setPadding(dp(4), dp(4), dp(4), dp(4))
+            }
+
             val pinLabel = if (item.isPinned) "Bỏ ghim" else "Ghim"
-            val options = arrayOf("Dán", "Sửa", pinLabel, "Xóa")
-            val menuDialog = android.app.AlertDialog.Builder(context)
-                .setItems(options) { _, which ->
-                    when (which) {
-                        0 -> {
-                            onPaste(item.text)
-                            onClose()
-                        }
-                        1 -> showEditItemDialog(root, item)
-                        2 -> {
-                            store.togglePin(item.id)
-                            render(root)
-                        }
-                        3 -> {
-                            store.delete(item.id)
-                            render(root)
-                        }
+            val actions = listOf(
+                "Dán" to {
+                    onPaste(item.text)
+                    onClose()
+                },
+                "Sửa" to {
+                    editingItem = item
+                    render(root)
+                },
+                pinLabel to {
+                    store.togglePin(item.id)
+                    render(root)
+                },
+                "Xóa" to {
+                    store.delete(item.id)
+                    render(root)
+                }
+            )
+
+            val popup = android.widget.PopupWindow(
+                menuBox,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                false
+            ).apply {
+                isOutsideTouchable = true
+                isTouchable = true
+            }
+
+            for ((label, action) in actions) {
+                val btn = TextView(context).apply {
+                    text = label
+                    textSize = 13f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(
+                        if (label == "Xóa") Color.parseColor("#D93025")
+                        else context.getColor(R.color.key_text)
+                    )
+                    setPadding(dp(12), dp(8), dp(12), dp(8))
+                    setOnClickListener {
+                        onHaptic(this)
+                        popup.dismiss()
+                        action()
                     }
                 }
-                .create()
-            menuDialog.window?.let { win ->
-                val lp = win.attributes
-                lp.token = root.windowToken
-                lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
-                win.attributes = lp
+                menuBox.addView(btn)
             }
-            menuDialog.show()
+
+            activeItemMenu = popup
+            popup.showAsDropDown(view, 0, -view.height - dp(44))
             true
         }
 
@@ -376,54 +456,44 @@ class ClipboardPanelController(
                 onClose()
             }
         }
-        card.setOnLongClickListener {
-            onHaptic(card)
-            store.togglePin(item.id)
-            render(root)
-            true
-        }
         return card
     }
 
     private fun buildTwoColumnCards(cards: List<View>): View {
-        val grid = LinearLayout(context).apply {
+        // 2 cột dọc độc lập: xóa thẻ bên trái không làm nhảy/mất thẻ bên phải
+        val columnsWrapper = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        val leftCol = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(4)
+            }
         }
-        var i = 0
-        while (i < cards.size) {
-            val row = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(8) }
+        val rightCol = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(4)
             }
-            val left = cards[i].apply {
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
-                    marginEnd = dp(4)
-                }
-            }
-            row.addView(left)
+        }
 
-            if (i + 1 < cards.size) {
-                val right = cards[i + 1].apply {
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
-                        marginStart = dp(4)
-                    }
-                }
-                row.addView(right)
-            } else {
-                val empty = View(context).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, 1, 1f).apply {
-                        marginStart = dp(4)
-                    }
-                }
-                row.addView(empty)
+        cards.forEachIndexed { index, card ->
+            card.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = dp(8)
             }
-            grid.addView(row)
-            i += 2
+            if (index % 2 == 0) leftCol.addView(card) else rightCol.addView(card)
         }
-        return grid
+
+        columnsWrapper.addView(leftCol)
+        columnsWrapper.addView(rightCol)
+        return columnsWrapper
     }
 
     private fun roundedCardBg(bgColor: Int, radiusDp: Float, strokeColor: Int? = null): GradientDrawable {
@@ -439,38 +509,121 @@ class ClipboardPanelController(
 
     private fun dp(value: Int): Int = (value * density).toInt()
 
-    private fun showEditItemDialog(root: LinearLayout, item: ClipboardItem) {
-        val input = android.widget.EditText(context).apply {
-            setText(item.text)
-            setSelection(text?.length ?: 0)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+    private fun renderInlineEditor(root: LinearLayout, item: ClipboardItem) {
+        val topBar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42))
+            setPadding(dp(2), 0, dp(4), 0)
         }
-        val dialog = android.app.AlertDialog.Builder(context)
-            .setTitle("Sửa mục bảng nhớ tạm")
-            .setView(input)
-            .setPositiveButton("Lưu") { _, _ ->
-                val updated = input.text?.toString().orEmpty()
-                if (updated.isNotBlank()) {
-                    store.updateText(item.id, updated)
-                    render(root)
-                }
+
+        val btnCancel = TextView(context).apply {
+            text = "✕"
+            textSize = 18f
+            setTextColor(context.getColor(R.color.key_text))
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            setOnClickListener {
+                onHaptic(this)
+                editingItem = null
+                activeEditInput = null
+                editInputConnection = null
+                onEditingStateChanged?.invoke(false)
+                render(root)
             }
-            .setNeutralButton("Lưu & Dán") { _, _ ->
-                val updated = input.text?.toString().orEmpty()
+        }
+
+        val title = TextView(context).apply {
+            text = "Sửa mục bảng nhớ tạm"
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(context.getColor(R.color.key_text))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(4)
+            }
+        }
+
+        val btnSave = TextView(context).apply {
+            text = "Lưu"
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#1A73E8"))
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setOnClickListener {
+                onHaptic(this)
+                val updated = activeEditInput?.text?.toString().orEmpty()
                 if (updated.isNotBlank()) {
                     store.updateText(item.id, updated)
+                }
+                editingItem = null
+                activeEditInput = null
+                editInputConnection = null
+                onEditingStateChanged?.invoke(false)
+                render(root)
+            }
+        }
+
+        val btnSavePaste = TextView(context).apply {
+            text = "Lưu & Dán"
+            textSize = 13f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            background = roundedCardBg(Color.parseColor("#1A73E8"), 16f)
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setOnClickListener {
+                onHaptic(this)
+                val updated = activeEditInput?.text?.toString().orEmpty()
+                if (updated.isNotBlank()) {
+                    store.updateText(item.id, updated)
+                    editingItem = null
+                    activeEditInput = null
+                    editInputConnection = null
+                    onEditingStateChanged?.invoke(false)
                     onPaste(updated)
                     onClose()
                 }
             }
-            .setNegativeButton("Hủy", null)
-            .create()
-        dialog.window?.let { win ->
-            val lp = win.attributes
-            lp.token = root.windowToken
-            lp.type = android.view.WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
-            win.attributes = lp
         }
-        dialog.show()
+
+        topBar.addView(btnCancel)
+        topBar.addView(title)
+        topBar.addView(btnSave)
+        topBar.addView(btnSavePaste)
+        root.addView(topBar)
+
+        val input = object : android.widget.EditText(context) {
+            override fun onSelectionChanged(selStart: Int, selEnd: Int) {
+                super.onSelectionChanged(selStart, selEnd)
+                onEditCursorMoved?.invoke()
+            }
+        }.apply {
+            setText(item.text)
+            setSelection(text?.length ?: 0)
+            textSize = 14f
+            setTextColor(context.getColor(R.color.key_text))
+            background = roundedCardBg(
+                context.getColor(R.color.key_bg),
+                12f,
+                strokeColor = Color.parseColor("#661A73E8")
+            )
+            gravity = Gravity.TOP or Gravity.START
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            showSoftInputOnFocus = false
+            isFocusable = true
+            isFocusableInTouchMode = true
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            ).apply {
+                topMargin = dp(4)
+            }
+        }
+        activeEditInput = input
+        root.addView(input)
+        input.requestFocus()
+        editInputConnection = input.onCreateInputConnection(android.view.inputmethod.EditorInfo())
+        onEditingStateChanged?.invoke(true)
     }
 }
