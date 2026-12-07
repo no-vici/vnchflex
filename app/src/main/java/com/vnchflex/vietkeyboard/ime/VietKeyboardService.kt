@@ -1902,13 +1902,14 @@ class VietKeyboardService : InputMethodService() {
         ).also { clipboardPanelController = it }
 
         val targetHeight = root.height
-        root.findViewById<View>(R.id.top_strip_container)?.visibility = View.GONE
-        canvasView?.visibility = View.GONE
-
         val panel = controller.createOrUpdateView(targetHeight)
         if (panel.parent !== root) {
             (panel.parent as? android.view.ViewGroup)?.removeView(panel)
             root.addView(panel)
+        }
+        for (i in 0 until root.childCount) {
+            val child = root.getChildAt(i)
+            if (child !== panel) child.visibility = View.GONE
         }
         panel.visibility = View.VISIBLE
         isClipboardPanelOpen = true
