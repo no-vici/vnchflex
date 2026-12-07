@@ -202,14 +202,25 @@ def train_and_export_glide(
     fp32_onnx = out_path / "neural_glide_fp32.onnx"
     int8_onnx = out_path / "neural_glide.onnx"
     model.eval().cpu()
-    torch.onnx.export(
-        model,
-        torch.zeros((1, SEQ_LEN, 6), dtype=torch.float32),
-        str(fp32_onnx),
-        input_names=["swipe_features"],
-        output_names=["logits"],
-        opset_version=14,
-    )
+    try:
+        torch.onnx.export(
+            model,
+            torch.zeros((1, SEQ_LEN, 6), dtype=torch.float32),
+            str(fp32_onnx),
+            input_names=["swipe_features"],
+            output_names=["logits"],
+            opset_version=14,
+            dynamo=False,
+        )
+    except TypeError:
+        torch.onnx.export(
+            model,
+            torch.zeros((1, SEQ_LEN, 6), dtype=torch.float32),
+            str(fp32_onnx),
+            input_names=["swipe_features"],
+            output_names=["logits"],
+            opset_version=14,
+        )
     quantize_dynamic(str(fp32_onnx), str(int8_onnx), weight_type=QuantType.QInt8)
     fp32_onnx.unlink(missing_ok=True)
     print(f"Hoàn tất! Đã xuất {int8_onnx} ({int8_onnx.stat().st_size / (1024 * 1024):.2f} MB).")
