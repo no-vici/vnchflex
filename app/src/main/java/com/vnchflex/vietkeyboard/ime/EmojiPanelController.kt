@@ -45,8 +45,14 @@ class EmojiPanelController(
     fun confirmSearch() {
         isSearchActive = false
         activeView?.confirmSearch()
-        val density = context.resources.displayMetrics.density
-        activePopup?.update(0, (56 * density).toInt(), (360 * density).toInt(), (280 * density).toInt())
+        val dm = context.resources.displayMetrics
+        val density = dm.density
+        val widthPx = (360 * density).toInt()
+        val heightPx = (280 * density).toInt()
+        val fullBottomOffset = (56 * density).toInt()
+        val x = ((dm.widthPixels - widthPx) / 2).coerceAtLeast(0)
+        val y = (dm.heightPixels - fullBottomOffset - heightPx).coerceAtLeast(0)
+        activePopup?.update(x, y, widthPx, heightPx)
     }
 
     fun dismiss() {
@@ -54,12 +60,14 @@ class EmojiPanelController(
     }
 
     private fun showGridPopup(anchor: View, @Suppress("UNUSED_PARAMETER") content: EmojiCatalogContent) {
-        val density = context.resources.displayMetrics.density
+        val dm = context.resources.displayMetrics
+        val density = dm.density
         val widthPx = (360 * density).toInt()
         val heightPx = (280 * density).toInt()
         val searchBarHeightPx = (48 * density).toInt()
         val fullBottomOffset = (56 * density).toInt()
         val searchBottomOffset = keyboardHeightProvider().takeIf { it > 0 } ?: (260 * density).toInt()
+        val centerX = ((dm.widthPixels - widthPx) / 2).coerceAtLeast(0)
         var popupRef: PopupWindow? = null
 
         val emojiView = EmojiKeyboardView(context).apply {
@@ -82,9 +90,11 @@ class EmojiPanelController(
                 isSearchActive = searching
                 setSearchMode(searching)
                 if (searching) {
-                    popupRef?.update(0, searchBottomOffset, widthPx, searchBarHeightPx)
+                    val y = (dm.heightPixels - searchBottomOffset - searchBarHeightPx).coerceAtLeast(0)
+                    popupRef?.update(centerX, y, widthPx, searchBarHeightPx)
                 } else {
-                    popupRef?.update(0, fullBottomOffset, widthPx, heightPx)
+                    val y = (dm.heightPixels - fullBottomOffset - heightPx).coerceAtLeast(0)
+                    popupRef?.update(centerX, y, widthPx, heightPx)
                 }
             }
         }

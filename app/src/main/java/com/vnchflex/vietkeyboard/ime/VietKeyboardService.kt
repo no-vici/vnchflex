@@ -355,8 +355,11 @@ class VietKeyboardService : InputMethodService() {
         if (prefs.enableClipboardHistory) captureCurrentClipboard()
     }
 
+    private val safeIc by lazy { SafeInputConnection(this) }
+
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        safeIc.resetOnStartInput(attribute?.initialSelStart ?: -1, attribute?.initialSelEnd ?: -1)
         inputSessionGeneration++
         backspaceRepeating = false
         pendingSpaceRehydrateRunnable?.let { popupHandler.removeCallbacks(it) }
@@ -2373,6 +2376,8 @@ class VietKeyboardService : InputMethodService() {
             // update cached selection trên mọi path, kể cả own-edit <350ms
             cachedSelStart = newSelStart
             cachedSelEnd = newSelEnd
+            if (safeIc.isExpectedSelection(newSelStart, newSelEnd)) return
+            safeIc.syncSelectionFromEditor(newSelStart, newSelEnd)
             if (System.currentTimeMillis() - lastOwnIcEditMs < 350L) return
             spaceSwipeExpectedSelEnd = -1
             if (oldSelStart == newSelStart && oldSelEnd == newSelEnd) return

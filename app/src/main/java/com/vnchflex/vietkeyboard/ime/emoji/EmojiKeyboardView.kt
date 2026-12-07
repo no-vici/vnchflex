@@ -130,6 +130,9 @@ class EmojiKeyboardView @JvmOverloads constructor(
 
     private fun wireSearch() {
         searchInput.showSoftInputOnFocus = false
+        searchInput.isFocusable = false
+        searchInput.isFocusableInTouchMode = false
+        searchInput.isClickable = true
         searchInput.setOnClickListener {
             onSearchFocusChanged(true)
         }
