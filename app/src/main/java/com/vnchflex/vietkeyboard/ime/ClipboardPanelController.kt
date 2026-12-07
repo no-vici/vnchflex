@@ -592,15 +592,11 @@ class ClipboardPanelController(
         topBar.addView(btnSavePaste)
         root.addView(topBar)
 
-        val input = object : android.widget.EditText(context) {
-            override fun onSelectionChanged(selStart: Int, selEnd: Int) {
-                super.onSelectionChanged(selStart, selEnd)
-                onEditCursorMoved?.invoke()
-            }
-        }.apply {
+        val input = android.widget.EditText(context).apply {
             setText(item.text)
             setSelection(text?.length ?: 0)
             textSize = 14f
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
             setTextColor(context.getColor(R.color.key_text))
             background = roundedCardBg(
                 context.getColor(R.color.key_bg),
@@ -612,6 +608,12 @@ class ClipboardPanelController(
             showSoftInputOnFocus = false
             isFocusable = true
             isFocusableInTouchMode = true
+            setOnTouchListener { _, event ->
+                if (event.action == android.view.MotionEvent.ACTION_UP) {
+                    onEditCursorMoved?.invoke()
+                }
+                false
+            }
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 0,
@@ -623,7 +625,11 @@ class ClipboardPanelController(
         activeEditInput = input
         root.addView(input)
         input.requestFocus()
-        editInputConnection = input.onCreateInputConnection(android.view.inputmethod.EditorInfo())
+        val editorInfo = android.view.inputmethod.EditorInfo().apply {
+            inputType = input.inputType
+            imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        }
+        editInputConnection = input.onCreateInputConnection(editorInfo)
         onEditingStateChanged?.invoke(true)
     }
 }

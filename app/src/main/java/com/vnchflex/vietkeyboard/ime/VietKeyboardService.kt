@@ -1957,6 +1957,10 @@ class VietKeyboardService : InputMethodService() {
         if (editing) {
             vnEngine.renderMode = VietnameseEngine.RenderMode.COMPOSING
             vnEngine.allowRehydrate = true
+            if (root.indexOfChild(panel) != 0) {
+                root.removeView(panel)
+                root.addView(panel, 0)
+            }
             panel.layoutParams = LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 (135 * resources.displayMetrics.density).toInt()
