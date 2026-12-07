@@ -144,11 +144,11 @@ class EmojiKeyboardView @JvmOverloads constructor(
     }
 
     fun setSearchMode(searching: Boolean) {
-        val visibility = if (searching) View.GONE else View.VISIBLE
-        topDivider.visibility = visibility
-        grid.visibility = visibility
-        bottomDivider.visibility = visibility
-        bottom.visibility = visibility
+        val bottomVis = if (searching) View.GONE else View.VISIBLE
+        topDivider.visibility = View.VISIBLE
+        grid.visibility = View.VISIBLE
+        bottomDivider.visibility = bottomVis
+        bottom.visibility = bottomVis
         if (searching) {
             searchInput.requestFocus()
         }

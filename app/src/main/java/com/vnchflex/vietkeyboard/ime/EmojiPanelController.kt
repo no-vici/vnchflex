@@ -65,7 +65,7 @@ class EmojiPanelController(
         val density = dm.density
         val widthPx = (360 * density).toInt()
         val heightPx = (280 * density).toInt()
-        val searchBarHeightPx = (48 * density).toInt()
+        val searchBarHeightPx = (104 * density).toInt()
         val fullBottomOffset = (56 * density).toInt()
         val searchBottomOffset = keyboardHeightProvider().takeIf { it > 0 } ?: (260 * density).toInt()
         val centerX = ((dm.widthPixels - widthPx) / 2).coerceAtLeast(0)
