@@ -4,6 +4,25 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
+## [1.6.0] — Kiến trúc `InputDecoder`, Song ngữ tự động & Lazy AI Re-ranking
+
+### Added & Improved (Tính năng mới & Cải thiện)
+- **Tách `InputDecoder` & `VnchInputDecoder`** (`InputDecoder`, `VnchInputDecoder`, `VietKeyboardService`):
+  - Tách toàn bộ logic giải mã phím, macro 2-step undo, spatial auto-correction và commit text ra khỏi `VietKeyboardService`.
+- **Spatial Touch Coordinates** (`KeyboardCanvasView`, `InputDecoder`):
+  - Tính toán và truyền tọa độ chạm chuẩn hóa `(normX, normY)` trong `[0f, 1f]` theo `key.rect` qua `TouchKeyEvent`.
+- **Song ngữ Việt – Anh tự động (Zero-Switch Bilingual)** (`SuggestionEngine`, `VnchInputDecoder`):
+  - Thêm `shouldPreferEnglishRaw(rawTyped, vnComposing, whitelist)` để tự động giữ nguyên từ tiếng Anh hợp lệ trong `whitelist` hoặc `en_unigrams` khi gõ xen kẽ trong câu tiếng Việt (hỗ trợ nhấn `Backspace` ngay lập tức để hoàn tác về dạng Telex).
+- **Lazy Contextual Re-ranking** (`VietKeyboardService`, `OnnxVietnameseCorrector`):
+  - Dùng `OnnxVietnameseCorrector` chạy ngầm trên `suggestionExecutor` để chấm điểm lại các ứng viên trên thanh gợi ý theo ngữ cảnh câu khi gõ từ dài ($\ge 4$ ký tự), không gây khựng phím.
+- **Suggestion Strip Micro-Animation** (`VietKeyboardService`):
+  - Thêm hiệu ứng chuyển động mượt (alpha + scale 90ms) cho các ô gợi ý khi từ thay đổi.
+
+### Removed (Loại bỏ)
+- Xóa `scripts/train_vi_corrector_onnx.py`.
+
+---
+
 ## [1.4.0] — Chế độ tương thích Banking App (`KEYCODE_DEL`) & Giới hạn `fontScale`
 
 ### Added & Improved (Tính năng mới & Cải thiện)

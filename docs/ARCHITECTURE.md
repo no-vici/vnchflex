@@ -46,7 +46,7 @@ Mỗi bộ phận nằm trong một thư mục (package) riêng biệt để d�
 
 | Thư mục | Vai trò dễ hiểu | Các file chính |
 | :--- | :--- | :--- |
-| `ime/` | **Mặt tiền & Nhạc trưởng**: Vẽ phím, bắt cử chỉ chạm/vuốt, nối với Android. | `VietKeyboardService.kt`, `GboardKeyButton.kt`, `GlideTypingOverlayView.kt`, `GlideDecoder.kt` |
+| `ime/` | **Mặt tiền & Nhạc trưởng**: Vẽ phím, bắt cử chỉ chạm/vuốt, giải mã input (`InputDecoder`), nối với Android. | `VietKeyboardService.kt`, `InputDecoder.kt`, `VnchInputDecoder.kt`, `KeyboardCanvasView.kt`, `GlideDecoder.kt` |
 | `engine/` | **Bộ não Tiếng Việt**: Biết ghép `a + a -> â`, `s -> sắc`, `z -> xóa dấu`. | `VietnameseEngine.kt`, `DiacriticUtils.kt` |
 | `macro/` | **Trợ lý Gõ tắt**: Thấy gõ `addr` + `Space` thì tự bung thành địa chỉ nhà. | `Macro.kt`, `MacroStore.kt`, `MacroEngine.kt` |
 | `suggestion/` | **Nhà tiên tri**: Đoán từ bạn sắp gõ dựa vào ~5.900 từ + thói quen của bạn. | `SuggestionEngine.kt`, `PersonalDictionaryStore.kt` |
