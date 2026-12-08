@@ -498,7 +498,7 @@ class VietKeyboardService : InputMethodService() {
         val sidePad = (resources.displayMetrics.widthPixels * 0.16f).toInt()
         val baseHPad = (3 * density).toInt()
         val topPad = (3 * density).toInt()
-        val bottomPad = if (prefs.bottomPaddingDp > 0) (prefs.bottomPaddingDp * density).toInt() else 0
+        val bottomPad = root.paddingBottom
         when (prefs.oneHandedMode) {
             "left" -> root.setPadding(baseHPad, topPad, sidePad, bottomPad)
             "right" -> root.setPadding(sidePad, topPad, baseHPad, bottomPad)
