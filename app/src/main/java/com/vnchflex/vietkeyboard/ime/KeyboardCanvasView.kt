@@ -734,21 +734,40 @@ class KeyboardCanvasView @JvmOverloads constructor(
         return true
     }
 
-    private fun handleKeyDown(tracker: PointerTracker, key: KeySpec) {
-        onHaptic?.invoke(false)
+    private fun commitPendingKey(tracker: PointerTracker) {
+        if (tracker.committedOnDown || tracker.longPressTriggered || tracker.isSpaceSwiping) return
+        val key = tracker.downKey ?: return
+        tracker.committedOnDown = true
         when (key.role) {
             KeyRole.CHAR -> {
                 val ch = key.primaryLabel.firstOrNull() ?: return
                 onLetterDown?.invoke(ch)
-                tracker.committedOnDown = true
+            }
+            KeyRole.NUMBER -> onDigitOrSymbol?.invoke(key.primaryLabel)
+            KeyRole.SPACE -> onSpaceDown?.invoke()
+            KeyRole.COMMA -> onCommaDown?.invoke()
+            KeyRole.DOT -> onDotDown?.invoke()
+            else -> {}
+        }
+    }
+
+    private fun handleKeyDown(tracker: PointerTracker, key: KeySpec) {
+        onHaptic?.invoke(false)
+        // 2-thumb rollover: commit any earlier pending key before starting the new key
+        for (i in 0 until pointers.size()) {
+            val other = pointers.valueAt(i)
+            if (other !== tracker) {
+                commitPendingKey(other)
+            }
+        }
+        when (key.role) {
+            KeyRole.CHAR -> {
+                val ch = key.primaryLabel.firstOrNull() ?: return
+                tracker.committedOnDown = false
                 val alts = alternatesForLetter(ch, key.secondaryLabel)
                 if (alts.isNotEmpty()) {
                     val r = Runnable {
                         tracker.longPressTriggered = true
-                        if (tracker.committedOnDown) {
-                            onUndoDownLetter?.invoke()
-                            tracker.committedOnDown = false
-                        }
                         onHaptic?.invoke(true)
                         if (alts.size == 1) {
                             onSecondaryCommit?.invoke(alts[0])
@@ -764,19 +783,13 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 }
             }
             KeyRole.NUMBER -> {
-                onDigitOrSymbol?.invoke(key.primaryLabel)
-                tracker.committedOnDown = true
+                tracker.committedOnDown = false
             }
             KeyRole.SPACE -> {
-                onSpaceDown?.invoke()
-                tracker.committedOnDown = true
+                tracker.committedOnDown = false
                 val r = Runnable {
                     if (!tracker.isSpaceSwiping) {
                         tracker.longPressTriggered = true
-                        if (tracker.committedOnDown) {
-                            onUndoDownSpace?.invoke()
-                            tracker.committedOnDown = false
-                        }
                         onHaptic?.invoke(true)
                         onSpaceLongPress?.invoke()
                     }
@@ -785,15 +798,10 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 handler.postDelayed(r, 750L)
             }
             KeyRole.COMMA -> {
-                onCommaDown?.invoke()
-                tracker.committedOnDown = true
+                tracker.committedOnDown = false
                 if (key.secondaryLabel != null) {
                     val r = Runnable {
                         tracker.longPressTriggered = true
-                        if (tracker.committedOnDown) {
-                            onUndoDownPunctuation?.invoke(',')
-                            tracker.committedOnDown = false
-                        }
                         onHaptic?.invoke(true)
                         onCommaLongPress?.invoke(key.rect)
                     }
@@ -802,14 +810,9 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 }
             }
             KeyRole.DOT -> {
-                onDotDown?.invoke()
-                tracker.committedOnDown = true
+                tracker.committedOnDown = false
                 val r = Runnable {
                     tracker.longPressTriggered = true
-                    if (tracker.committedOnDown) {
-                        onUndoDownPunctuation?.invoke(dotKeySymbol.firstOrNull() ?: '.')
-                        tracker.committedOnDown = false
-                    }
                     onHaptic?.invoke(true)
                     activeAltOptions = listOf(".", "@", "?", "!", ",", ":", ";", "-", "(", ")", "/")
                         .filter { it != dotKeySymbol }
@@ -984,6 +987,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
             }
             return
         }
+
+        commitPendingKey(tracker)
 
         if (isGliding && glidePointerId == tracker.pointerId) {
             val swiped = glideKeys.toString()
