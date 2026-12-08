@@ -1143,6 +1143,32 @@ class SuggestionEngine(context: Context? = null) {
         }
     }
 
+    /**
+     * Zero-Switch Bilingual check: returns true when [rawTyped] (before Telex) is a known
+     * English word (in [whitelist] or [englishUnigramWeights]) while [vnComposing] (after Telex)
+     * is NOT a known Vietnamese word in [coreUnigramWeights] or [userUnigramCounts].
+     */
+    fun shouldPreferEnglishRaw(
+        rawTyped: String,
+        vnComposing: String,
+        whitelist: Set<String> = emptySet()
+    ): Boolean {
+        if (rawTyped.length < 2 || rawTyped == vnComposing) return false
+        val rawLower = rawTyped.lowercase()
+        if (!rawLower.all { it in 'a'..'z' }) return false
+        val isKnownEnglish = rawLower in whitelist || englishUnigramWeights.containsKey(rawLower)
+        if (!isKnownEnglish) return false
+        val vnLower = vnComposing.lowercase()
+        readLock.lock()
+        try {
+            val isKnownVietnamese = coreUnigramWeights.containsKey(vnLower) ||
+                (userUnigramCounts[vnLower] ?: 0) > 0
+            return !isKnownVietnamese
+        } finally {
+            readLock.unlock()
+        }
+    }
+
     fun getGlideVocabulary(isVietnameseMode: Boolean = true): Map<String, Int> {
         readLock.lock()
         try {

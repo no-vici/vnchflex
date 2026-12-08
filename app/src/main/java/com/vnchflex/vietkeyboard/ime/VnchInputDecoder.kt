@@ -254,6 +254,22 @@ class VnchInputDecoder(
                 host.scheduleSuggestionsUpdate("")
                 return
             }
+            if (c == ' ' && prefs.autoCorrection && tokenForMacro.length >= 2 &&
+                suggestionEngine.shouldPreferEnglishRaw(tokenForMacro, finishedWord, prefs.englishWhitelist)
+            ) {
+                val replacement = "$tokenForMacro "
+                ic.beginBatchEdit()
+                vnEngine.reset(ic)
+                ic.commitText(replacement, 1)
+                ic.endBatchEdit()
+                lastAutoCorrection = finishedWord to replacement
+                justExpandedMacroWithSpace = false
+                host.recordCommittedWord(tokenForMacro)
+                host.trackCommittedChar(' ')
+                host.updateAutoCapitalization()
+                host.scheduleSuggestionsUpdate("")
+                return
+            }
             if (c == ' ' && prefs.autoCorrection && finishedWord.length in 2..7) {
                 val corrected = suggestionEngine.findSpatialAutoCorrection(
                     typedWord = finishedWord,
