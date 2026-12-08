@@ -4,7 +4,7 @@
   <img src="docs/vnchflex_logo.png" alt="vnchFlex Logo" width="160" />
 </p>
 
-**vnchFlex** là bộ gõ tiếng Việt (Android IME — `InputMethodService`) mã nguồn mở, được thiết kế với giao diện và độ mượt lấy cảm hứng từ **Gboard**, kết hợp các tính năng đặc trưng cho người dùng Việt Nam như **Telex bỏ dấu tự do kiểu vnchKey**, **hỗ trợ phương ngữ Nam (`dz-`)**, **Gõ tắt (Macro) có hoàn nguyên**, và **Glide Typing (vuốt để gõ)** gọn nhẹ.
+**vnchFlex** là bộ gõ tiếng Việt (Android IME — `InputMethodService`) mã nguồn mở, được thiết kế với giao diện và độ mượt lấy cảm hứng từ **Gboard**, kết hợp các tính năng đặc trưng cho người dùng nói Tiếng Việt như **Telex bỏ dấu tự do kiểu vnchKey**, **hỗ trợ phương ngữ Nam Bộ (`dz-`)**, **Gõ tắt (Macro) có hoàn nguyên**, và **Glide Typing (vuốt để gõ)** gọn nhẹ.
 
 > Tài liệu chi tiết cho người mới bắt đầu:
 > - **[Sách kỹ thuật vnchFlex (Tương tự Dokey Book — Từ A đến Z)](docs/VNCHFLEX_BOOK.md)**
@@ -17,17 +17,17 @@
 ## Tính năng nổi bật
 
 ### 1. Bộ gõ Tiếng Việt linh hoạt (`VietnameseEngine`)
-- **Telex đầy đủ & Bỏ dấu tự do (kiểu vnchKey)**: Cho phép gõ dấu thanh (`s/f/r/x/j`, `z` để xóa dấu) và dấu mũ/móc (`a/e/o/w/d`) ở bất kỳ vị trí nào trong từ, không bị khóa cứng thứ tự.
-- **Đặt dấu kiểu cũ / kiểu mới**: Tùy chọn đặt dấu thanh ở vị trí truyền thống (`hòa`, `thúy`) hoặc hiện đại (`hoà`, `thuý`).
-- **Hỗ trợ phương ngữ Nam (`dz-`)**: Hỗ trợ phụ âm kép phương ngữ Nam Bộ (`dzìa`, `dzách`, `dzô`...) chuẩn vnchKey.
-- **Sửa từ sau khi commit (Post-commit edit) & Song ngữ tự động (Zero-Switch Bilingual)**: Chạm lại vào từ đã gõ hoặc bấm Backspace để tiếp tục sửa dấu; tự động giữ nguyên từ tiếng Anh hợp lệ (`whitelist` / `en_unigrams`) khi gõ xen kẽ Việt – Anh mà không cần chuyển bàn phím.
-- **Từ ngoại lệ (Whitelist) giữ nguyên raw text**: Cho phép người dùng tự thêm/xóa các từ tiếng Anh hoặc từ đặc biệt (vd: `telegram`, `tele`, `docker`) trong *Cài đặt → Từ điển* để không bao giờ bị chuyển sang Tiếng Việt.
-- **Chuyển nhanh VN / EN**: Bấm phím chuyển ngôn ngữ để bật/tắt nhanh chế độ gõ tiếng Việt.
+- **Telex đầy đủ & Bỏ dấu tự do (theo style của vnchKey)**: Cho phép gõ dấu thanh (`s/f/r/x/j`, `z` để xóa dấu) và dấu mũ/móc (`a/e/o/w/d`) ở bất kỳ vị trí nào trong từ, không bị khóa cứng thứ tự.
+- **Đặt dấu kiểu cũ / kiểu mới**: Tùy chọn đặt dấu thanh ở vị trí truyền thống (`hòa`, `thúy`) hoặc hiện đại (`hoà`, `thuý`). Trong đó cách bỏ dấu truyền thống được đặc mặc định theo mong muốn của creator.
+- **Hỗ trợ phương ngữ Nam Bộ (`dz-`)**: Hỗ trợ phụ âm kép phương ngữ Nam Bộ (`dzìa`, `dzách`, `dzô`...) chuẩn vnchKey.
+- **Sửa từ sau khi commit (Post-commit edit) & Song ngữ tự động (Zero-Switch Bilingual)**: Chạm lại vào từ đã gõ hoặc bấm Backspace để tiếp tục sửa dấu; tự động giữ nguyên từ Tiếng Anh hợp lệ (`whitelist` / `en_unigrams`) khi gõ xen kẽ Việt – Anh mà không cần chuyển bàn phím.
+- **Từ ngoại lệ (Whitelist) giữ nguyên raw text**: Cho phép người dùng tự thêm/xóa các từ Tiếng Anh hoặc từ đặc biệt (thí dụ: `telegram`, `tele`, `docker`) trong *Cài đặt → Từ điển* để không bao giờ bị chuyển sang Tiếng Việt.
+- **Chuyển nhanh VN / EN**: Bấm phím chuyển ngôn ngữ để bật/tắt nhanh chế độ gõ Tiếng Việt.
 
 ### 2. Glide Typing (Vuốt để gõ) & Kiến trúc Gboard 1-Canvas 120FPS
-- **Vẽ phím & vệt vuốt trên 1 Canvas duy nhất (`KeyboardCanvasView`)**: Thay thế hoàn toàn hệ thống `ViewGroup`/`Button` lồng nhau bằng 1 Canvas duy nhất với `SparseArray<PointerTracker>` theo dõi từng ngón tay theo `pointerId`, vẽ vệt vuốt xanh kiểu Gboard, bong bóng xem trước phím và thanh dấu câu nhanh trên phím `.` ở 60–120 FPS.
+- **Vẽ phím & vệt vuốt trên 1 Canvas duy nhất (`KeyboardCanvasView`)**: Thay thế hoàn toàn hệ thống `ViewGroup`/`Button` lồng nhau bằng 1 Canvas duy nhất với `SparseArray<PointerTracker>` theo dõi từng ngón tay theo `pointerId`, vẽ vệt vuốt xanh style của Gboard, bong bóng xem trước phím và thanh dấu câu nhanh trên phím `.` ở 60–120 FPS.
 - **Giải mã thông minh (`GlideDecoder`)**: Khớp ký tự đầu/cuối (có châm chước phím lân cận `KEY_NEIGHBORS`), kiểm tra chuỗi con, gộp ký tự lặp (`collapseRepeats`), kết hợp khoảng cách Levenshtein và xếp hạng lại bằng **Trigram** (`prevWord2`, `prevWord1`).
-- **Từ vựng ~5.900 âm tiết tiếng Việt chuẩn**: Được lọc sạch ký tự lạ và từ dính chữ.
+- **Từ vựng ~5.900 âm tiết Tiếng Việt chuẩn**: Được lọc sạch ký tự lạ và từ dính chữ.
 - **UX tiện lợi**: Hiện 3 ứng viên trên thanh gợi ý để chạm đổi nhanh; bấm **Backspace 1 lần** ngay sau khi vuốt để xóa nguyên từ vừa vuốt.
 
 ### 3. Macro / Gõ tắt nâng cao (`MacroEngine`, `MacroStore`)
@@ -36,7 +36,7 @@
 - **Hoàn nguyên Macro (Undo)**: Bấm **Double Backspace** ngay sau khi macro vừa bung để khôi phục lại từ viết tắt ban đầu.
 - **Quản lý trực quan**: Thêm/sửa/xóa macro trong Cài đặt, hỗ trợ **Import / Export JSON**.
 
-### 4. Giao diện & Cử chỉ chuẩn Gboard
+### 4. Giao diện & cử chỉ mang đậm phong cách của Gboard
 - **Bố cục chuẩn Gboard**: Phím bo tròn/oval, hàng số tùy chọn, bàn phím ký tự (`?123`, `=\<`), nút chuyển IME khi nhấn giữ phím `Space`.
 - **Popup xem trước phím & Ký tự phụ**: Nhấn giữ phím để hiện bảng ký tự phụ và trượt ngón tay để chọn.
 - **Cử chỉ (Gestures)**:
@@ -45,7 +45,7 @@
 - **Tùy biến linh hoạt**: Chế độ một tay (One-handed), điều chỉnh chiều cao bàn phím, âm thanh/rung phản hồi.
 
 ### 5. Clipboard & Sao lưu/khôi phục
-- **Clipboard kiểu Gboard**: Panel clipboard trong bàn phím, ghim mục, tự xóa mục chưa ghim sau 1 giờ, giao diện 2 cột.
+- **Clipboard phong cách Gboard**: Panel clipboard trong bàn phím, ghim mục, tự xóa mục chưa ghim sau 1 giờ, giao diện 2 cột.
 - **Prompt bật clipboard**: Khi clipboard tắt hoặc trống, nút 📋 hiển thị trạng thái/hướng dẫn rõ ràng thay vì im lặng.
 - **Backup & Restore JSON**: Xuất/nhập qua SAF (gộp hoặc thay thế) cho cài đặt, macro đầy đủ, từ điển cá nhân, từ đã học, bigram/trigram. Hữu ích để chuyển dữ liệu vnchFlex giữa các máy.
 
@@ -110,3 +110,22 @@ Ngoài ra, mỗi lần push lên nhánh `main`, GitHub Actions sẽ tự động
 2. Mở ứng dụng **vnchFlex** trên màn hình chính.
 3. Bấm **Bật bàn phím trong Cài đặt** và gạt bật **vnchFlex**.
 4. Chọn **vnchFlex** làm phương thức nhập mặc định.
+
+### Chạy thử trên Android Emulator (x86_64)
+Vì thư mục `app/src/main/jniLibs/x86_64/` được `.gitignore` bỏ qua để giữ repo gọn nhẹ, khi test trên máy ảo Intel/AMD (`x86_64`), bạn làm theo 3 bước sau:
+
+1. **Biên dịch lõi Rust `vnchkey-jni` cho `x86_64`**:
+   ```bash
+   rustup target add x86_64-linux-android
+   cd /path/to/vnchKey
+   cargo ndk -t x86_64 -o /path/to/vnchflex/app/src/main/jniLibs build --release -p vnchkey-jni
+   ```
+2. **Đảm bảo `app/build.gradle.kts` có `"x86_64"` trong `abiFilters`** (`abiFilters += listOf("arm64-v8a", "x86_64")`), sau đó cài lên Emulator:
+   ```bash
+   ./gradlew installDebug
+   ```
+3. **Bật và chọn `vnchFlex` làm bàn phím mặc định**:
+   ```bash
+   adb shell ime enable com.vnchflex.vietkeyboard/.ime.VietKeyboardService
+   adb shell ime set com.vnchflex.vietkeyboard/.ime.VietKeyboardService
+   ```

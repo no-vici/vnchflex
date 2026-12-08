@@ -15,3 +15,7 @@ local.properties
 generate_codebase.py
 crash_log.txt
 *.log
+*.ipynb
+vnchflex.code-workspace
+app/src/main/jniLibs/x86_64/
+
