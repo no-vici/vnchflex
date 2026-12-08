@@ -1857,6 +1857,34 @@ class VietKeyboardService : InputMethodService() {
                 if (gen != suggestionGeneration) return@post
                 renderSuggestions(prefix, suggestions, macroPreview, nextChars, prevWord1, prevWord2)
             }
+
+            // Tầng 3: Lazy Contextual Re-ranking bằng OnnxVietnameseCorrector (chạy ngầm, không chặn phím)
+            if (prefix.length >= 4 && suggestions.size >= 2 && gen == suggestionGeneration &&
+                ::onnxCorrector.isInitialized && onnxCorrector.isReady
+            ) {
+                val phrase = buildString {
+                    if (prevWord2.isNotBlank()) append(prevWord2).append(' ')
+                    if (prevWord1.isNotBlank()) append(prevWord1).append(' ')
+                    append(prefix)
+                }
+                val correctedPhrase = runCatching { onnxCorrector.correctSentence(phrase) }.getOrNull()
+                if (!correctedPhrase.isNullOrBlank() && gen == suggestionGeneration) {
+                    val aiWord = correctedPhrase.trim().substringAfterLast(' ')
+                    if (aiWord.isNotEmpty() && aiWord != suggestions.getOrNull(1)) {
+                        val idx = suggestions.indexOfFirst { it.equals(aiWord, ignoreCase = true) }
+                        if (idx > 1) {
+                            val reranked = suggestions.toMutableList().apply {
+                                val promoted = removeAt(idx)
+                                add(1.coerceAtMost(size), promoted)
+                            }
+                            popupHandler.post {
+                                if (gen != suggestionGeneration) return@post
+                                renderSuggestions(prefix, reranked, macroPreview, nextChars, prevWord1, prevWord2)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -1881,10 +1909,12 @@ class VietKeyboardService : InputMethodService() {
             val tv = suggestionSlots[i]
             val word = suggestions.getOrNull(i)
             if (word == null) {
+                tv.animate().cancel()
                 tv.visibility = View.INVISIBLE
                 tv.text = ""
                 tv.setOnClickListener(null)
             } else {
+                val changed = tv.text.toString() != word || tv.visibility != View.VISIBLE
                 val isPrimaryCenter = (i == 1 && prefix.isNotEmpty()) || (macroPreview != null && word == macroPreview)
                 tv.text = word
                 tv.setTextColor(
@@ -1897,6 +1927,18 @@ class VietKeyboardService : InputMethodService() {
                     acceptSuggestion(word)
                 }
                 tv.visibility = View.VISIBLE
+                if (changed) {
+                    tv.animate().cancel()
+                    tv.alpha = 0.65f
+                    tv.scaleX = 0.94f
+                    tv.scaleY = 0.94f
+                    tv.animate()
+                        .alpha(1f)
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(90L)
+                        .start()
+                }
             }
         }
         suggestionDividers.forEachIndexed { idx, div ->
