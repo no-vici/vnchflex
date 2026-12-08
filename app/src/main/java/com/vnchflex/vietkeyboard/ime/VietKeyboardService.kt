@@ -63,12 +63,14 @@ class VietKeyboardService : InputMethodService() {
     private var isClipboardPanelOpen = false
     private var shouldReloadDictionaryOnResume = false
     private var clipboardManager: ClipboardManager? = null
+    private var lastCapturedSystemClip: String? = null
     private val clipChangedListener = ClipboardManager.OnPrimaryClipChangedListener {
         if (!prefs.enableClipboardHistory) return@OnPrimaryClipChangedListener
         val clip = clipboardManager?.primaryClip ?: return@OnPrimaryClipChangedListener
         if (clip.itemCount > 0) {
             val text = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
-            if (text.isNotBlank() && ::clipboardStore.isInitialized) {
+            if (text.isNotBlank() && text != lastCapturedSystemClip && ::clipboardStore.isInitialized) {
+                lastCapturedSystemClip = text
                 clipboardStore.addClip(text)
                 popupHandler.post {
                     if (isClipboardPanelOpen) clipboardPanelController?.refresh()
@@ -1914,7 +1916,8 @@ class VietKeyboardService : InputMethodService() {
         if (!prefs.enableClipboardHistory) return
         val cm = clipboardManager ?: (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)?.also { clipboardManager = it }
         val current = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
-        if (current.isNotBlank()) {
+        if (current.isNotBlank() && current != lastCapturedSystemClip) {
+            lastCapturedSystemClip = current
             clipboardStore.addClip(current)
             if (isClipboardPanelOpen) clipboardPanelController?.refresh()
         }
