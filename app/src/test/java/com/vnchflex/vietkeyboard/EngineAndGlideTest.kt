@@ -329,4 +329,158 @@ class EngineAndGlideTest {
             assertEquals(expected, te.composingText)
         }
     }
+
+    @Test
+    fun rehydrateFromRingWithTrailingCharDeleteAndTelexEdit() {
+        val rec = RecordingInputConnection()
+        val engine = VietnameseEngine().apply {
+            renderMode = VietnameseEngine.RenderMode.COMPOSING
+            allowRehydrate = true
+        }
+
+        "hoaf".forEach { engine.onChar(it, rec.ic) }
+        assertEquals("hòa", engine.composingText)
+        engine.commit(rec.ic, " ")
+        assertTrue(!engine.isComposing)
+
+        rec.calls.clear()
+        val prevWord = "hòa"
+        assertTrue(engine.rehydrateFromRing(prevWord, rec.ic, beforeLen = prevWord.length + 1, afterLen = 0))
+        assertTrue(engine.isComposing)
+        assertEquals("hòa", engine.composingText)
+
+        val deletes = rec.calls.filter { it.first == "deleteSurroundingText" }
+        assertEquals(1, deletes.size)
+        assertEquals("${prevWord.length + 1}|0", deletes.first().second)
+        val composings = rec.calls.filter { it.first == "setComposingText" }
+        assertEquals(1, composings.size)
+        assertEquals("hòa|1", composings.first().second)
+
+        engine.onChar('s', rec.ic)
+        assertEquals("hóa", engine.composingText)
+    }
+
+    @Test
+    fun clipboardStoreSanitizesHiddenCharsAndUpdatesText() {
+        val storeMap = mutableMapOf<String, Any?>()
+        val fakeEditor = Proxy.newProxyInstance(
+            android.content.SharedPreferences.Editor::class.java.classLoader,
+            arrayOf(android.content.SharedPreferences.Editor::class.java)
+        ) { proxy, method, args ->
+            when (method.name) {
+                "putString" -> storeMap[args[0] as String] = args[1]
+                "remove" -> storeMap.remove(args[0] as String)
+                "clear" -> storeMap.clear()
+            }
+            proxy
+        } as android.content.SharedPreferences.Editor
+
+        val fakePrefs = Proxy.newProxyInstance(
+            android.content.SharedPreferences::class.java.classLoader,
+            arrayOf(android.content.SharedPreferences::class.java)
+        ) { _, method, args ->
+            when (method.name) {
+                "getString" -> storeMap[args[0] as String] as? String ?: (args[1] as? String)
+                "edit" -> fakeEditor
+                else -> null
+            }
+        } as android.content.SharedPreferences
+
+        val fakeContext = object : android.content.ContextWrapper(null) {
+            override fun getSharedPreferences(name: String?, mode: Int) = fakePrefs
+        }
+
+        val store = com.vnchflex.vietkeyboard.ime.ClipboardStore(fakeContext)
+        val now = 1_700_000_000_000L
+
+        store.addClip("\u200B\u200C\u200D\uFEFF\u0007   \n\t ", now = now)
+        assertEquals(0, store.getItems(now).size)
+
+        store.addClip("  \u200BXin\uFEFF chào\u200D  ", now = now + 1000L)
+        val itemsAfterAdd = store.getItems(now + 1000L)
+        assertEquals(1, itemsAfterAdd.size)
+        assertEquals("Xin chào", itemsAfterAdd.first().text)
+
+        val itemId = itemsAfterAdd.first().id
+        store.updateText(itemId, "Xin chào Việt Nam")
+        val itemsAfterUpdate = store.getItems(now + 2000L)
+        assertEquals(1, itemsAfterUpdate.size)
+        assertEquals(itemId, itemsAfterUpdate.first().id)
+        assertEquals("Xin chào Việt Nam", itemsAfterUpdate.first().text)
+
+        store.updateText(itemId, "   ")
+        assertEquals("Xin chào Việt Nam", store.getItems(now + 2000L).first().text)
+
+        store.addClip("Mục thứ hai", now = now + 3000L)
+        assertEquals(2, store.getItems(now + 3000L).size)
+        store.delete(itemId)
+        val remaining = store.getItems(now + 3000L)
+        assertEquals(1, remaining.size)
+        assertEquals("Mục thứ hai", remaining.first().text)
+    }
+
+    @Test
+    fun clipboardStoreTogglePinAndOneHourTtlExpiration() {
+        val storeMap = mutableMapOf<String, Any?>()
+        val fakeEditor = Proxy.newProxyInstance(
+            android.content.SharedPreferences.Editor::class.java.classLoader,
+            arrayOf(android.content.SharedPreferences.Editor::class.java)
+        ) { proxy, method, args ->
+            when (method.name) {
+                "putString" -> storeMap[args[0] as String] = args[1]
+                "remove" -> storeMap.remove(args[0] as String)
+                "clear" -> storeMap.clear()
+            }
+            proxy
+        } as android.content.SharedPreferences.Editor
+
+        val fakePrefs = Proxy.newProxyInstance(
+            android.content.SharedPreferences::class.java.classLoader,
+            arrayOf(android.content.SharedPreferences::class.java)
+        ) { _, method, args ->
+            when (method.name) {
+                "getString" -> storeMap[args[0] as String] as? String ?: (args[1] as? String)
+                "edit" -> fakeEditor
+                else -> null
+            }
+        } as android.content.SharedPreferences
+
+        val fakeContext = object : android.content.ContextWrapper(null) {
+            override fun getSharedPreferences(name: String?, mode: Int) = fakePrefs
+        }
+
+        val store = com.vnchflex.vietkeyboard.ime.ClipboardStore(fakeContext)
+        val t0 = 1_700_000_000_000L
+        val ttl = com.vnchflex.vietkeyboard.ime.ClipboardStore.UNPINNED_TTL_MS
+
+        store.addClip("Mục cũ sẽ ghim", now = t0)
+        store.addClip("Mục mới không ghim", now = t0 + 10_000L)
+
+        val initialItems = store.getItems(now = t0 + 10_000L)
+        assertEquals(2, initialItems.size)
+        assertEquals("Mục mới không ghim", initialItems[0].text)
+        assertEquals("Mục cũ sẽ ghim", initialItems[1].text)
+
+        val pinnedId = initialItems[1].id
+        store.togglePin(pinnedId)
+
+        val afterPinItems = store.getItems(now = t0 + 20_000L)
+        assertEquals(2, afterPinItems.size)
+        assertEquals("Mục cũ sẽ ghim", afterPinItems[0].text)
+        assertTrue(afterPinItems[0].isPinned)
+        assertEquals("Mục mới không ghim", afterPinItems[1].text)
+        assertTrue(!afterPinItems[1].isPinned)
+
+        val atExactTtl = t0 + 10_000L + ttl
+        assertEquals(2, store.getItems(now = atExactTtl).size)
+
+        val afterTtl = atExactTtl + 1L
+        val remainingItems = store.getItems(now = afterTtl)
+        assertEquals(1, remainingItems.size)
+        assertEquals("Mục cũ sẽ ghim", remainingItems[0].text)
+        assertTrue(remainingItems[0].isPinned)
+
+        store.togglePin(pinnedId)
+        assertTrue(store.getItems(now = afterTtl).isEmpty())
+    }
 }

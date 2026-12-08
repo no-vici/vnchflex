@@ -350,6 +350,17 @@ class VietKeyboardService : InputMethodService() {
         }
     }
 
+    override fun onWindowHidden() {
+        if (isClipboardPanelOpen) {
+            closeClipboardPanel()
+        }
+        dismissKeyPopup()
+        dismissAltPopup()
+        dismissAiToolsPopup()
+        emojiPanelController.dismiss()
+        super.onWindowHidden()
+    }
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         if (prefs.enableClipboardHistory) {
@@ -1039,7 +1050,8 @@ class VietKeyboardService : InputMethodService() {
             commitRaw(c.toString())
             return
         }
-        if (!isVietnameseMode || forceRawAsciiForField) {
+        val isEditingClip = isClipboardPanelOpen && clipboardPanelController?.isEditingItem == true
+        if (!isVietnameseMode || (forceRawAsciiForField && !isEditingClip)) {
             if (isMacroTrigger(c)) {
                 val finishedEn = enComposing.toString()
                 val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedEn
@@ -1322,8 +1334,12 @@ class VietKeyboardService : InputMethodService() {
                 val afterDel = before.dropLast(1)
                 val prevWord = afterDel.takeLastWhile { it.isLetter() }
                 if (prevWord.isNotEmpty()) {
-                    ic.deleteSurroundingText(1, 0)
-                    vnEngine.rehydrateWord(prevWord, ic)
+                    if (vnEngine.useComposingSpan) {
+                        vnEngine.rehydrateFromRing(prevWord, ic, beforeLen = prevWord.length + 1, afterLen = 0)
+                    } else {
+                        ic.deleteSurroundingText(1, 0)
+                        vnEngine.rehydrateWord(prevWord, ic)
+                    }
                     scheduleSuggestionsUpdate(vnEngine.composingText)
                     updateAutoCapitalization(afterDel)
                     return

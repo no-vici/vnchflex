@@ -609,7 +609,7 @@ class ClipboardPanelController(
             isFocusable = true
             isFocusableInTouchMode = true
             setOnTouchListener { _, event ->
-                if (event.action == android.view.MotionEvent.ACTION_UP) {
+                if (event.action == android.view.MotionEvent.ACTION_DOWN) {
                     onEditCursorMoved?.invoke()
                 }
                 false
