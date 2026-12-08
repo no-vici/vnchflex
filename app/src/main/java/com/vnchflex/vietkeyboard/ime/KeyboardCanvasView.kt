@@ -811,7 +811,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
                         tracker.committedOnDown = false
                     }
                     onHaptic?.invoke(true)
-                    activeAltOptions = listOf("?", "!", ",", ":", ";", "-", "(", ")", "/")
+                    activeAltOptions = listOf(".", "@", "?", "!", ",", ":", ";", "-", "(", ")", "/")
+                        .filter { it != dotKeySymbol }
                     activeAltSelectedIdx = 0
                     activeAltAnchorRect = key.rect
                     invalidate()
