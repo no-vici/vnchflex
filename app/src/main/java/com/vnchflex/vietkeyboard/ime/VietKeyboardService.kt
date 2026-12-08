@@ -1712,8 +1712,12 @@ class VietKeyboardService : InputMethodService() {
         val ic = activeIc() ?: return
         markOwnIcEdit()
         vnEngine.commit(ic)
-        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+        if (isClipboardPanelOpen && clipboardPanelController?.isEditingItem == true) {
+            ic.commitText("\n", 1)
+        } else {
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+        }
         updateAutoCapitalization()
         updateSuggestions("")
     }
