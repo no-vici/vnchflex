@@ -60,6 +60,12 @@ class KeyboardCanvasView @JvmOverloads constructor(
         var longPressRunnable: Runnable? = null
     )
 
+    // Normalized (0..1) touch coordinates within the last committed key (0.5, 0.5 = center)
+    var lastTouchNormX: Float = 0.5f
+        private set
+    var lastTouchNormY: Float = 0.5f
+        private set
+
     // Callbacks to VietKeyboardService
     var onLetterDown: ((Char) -> Unit)? = null
     var onDigitOrSymbol: ((String) -> Unit)? = null
@@ -741,6 +747,8 @@ class KeyboardCanvasView @JvmOverloads constructor(
         when (key.role) {
             KeyRole.CHAR -> {
                 val ch = key.primaryLabel.firstOrNull() ?: return
+                lastTouchNormX = ((tracker.lastX - key.rect.left) / key.rect.width().coerceAtLeast(1f)).coerceIn(0f, 1f)
+                lastTouchNormY = ((tracker.lastY - key.rect.top) / key.rect.height().coerceAtLeast(1f)).coerceIn(0f, 1f)
                 onLetterDown?.invoke(ch)
             }
             KeyRole.NUMBER -> onDigitOrSymbol?.invoke(key.primaryLabel)

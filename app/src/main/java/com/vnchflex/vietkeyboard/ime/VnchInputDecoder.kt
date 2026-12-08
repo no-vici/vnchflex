@@ -73,6 +73,7 @@ class VnchInputDecoder(
     var lastAutoCorrection: Pair<String, String>? = null
     var lastSpaceClickTime: Long = 0L
     var lastBackspaceClickTime: Long = 0L
+    val touchCoords: MutableList<Pair<Float, Float>> = mutableListOf()
 
     override fun reset() {
         justExpandedMacroWithSpace = false
@@ -80,6 +81,12 @@ class VnchInputDecoder(
         lastAutoCorrection = null
         lastSpaceClickTime = 0L
         lastBackspaceClickTime = 0L
+        touchCoords.clear()
+    }
+
+    override fun onTouchChar(event: TouchKeyEvent) {
+        touchCoords.add(event.normX to event.normY)
+        onChar(event.char)
     }
 
     override fun onDigitOrSymbol(text: String) {
@@ -360,6 +367,7 @@ class VnchInputDecoder(
             enComposing.clear()
             currentTokenBuffer.clear()
             touchNeighbors.clear()
+            touchCoords.clear()
             host.clearLastGlideCommittedLength()
             lastAutoCorrection = null
             ic.commitText("", 1)
@@ -374,9 +382,11 @@ class VnchInputDecoder(
         if (lastGlideLen > 0 && !backspaceRepeating) {
             currentTokenBuffer.clear()
             touchNeighbors.clear()
+            touchCoords.clear()
         } else if (currentTokenBuffer.isNotEmpty()) {
             currentTokenBuffer.deleteCharAt(currentTokenBuffer.length - 1)
             if (touchNeighbors.isNotEmpty()) touchNeighbors.removeAt(touchNeighbors.lastIndex)
+            if (touchCoords.isNotEmpty()) touchCoords.removeAt(touchCoords.lastIndex)
         }
 
         if (lastGlideLen > 0 && !backspaceRepeating) {

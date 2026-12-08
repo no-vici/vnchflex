@@ -600,7 +600,7 @@ class VietKeyboardService : InputMethodService() {
             justExpandedMacroBeforeDown = inputDecoder.justExpandedMacroWithSpace
             // v1.6 touchNeighbors: nối cv.lastTouchNeighbor (keyboard) vào suggestion touch-neighbor
             touchNeighbors.add(cv.lastTouchNeighbor)
-            onChar(ch)
+            inputDecoder.onTouchChar(TouchKeyEvent(ch, cv.lastTouchNormX, cv.lastTouchNormY, cv.lastTouchNeighbor))
             if (shiftState == ShiftState.SHIFTED) {
                 shiftState = ShiftState.LOWER
                 refreshLetterKeyLabels()
