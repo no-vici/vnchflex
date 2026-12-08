@@ -86,22 +86,69 @@ class VietKeyboardService : InputMethodService() {
     @Volatile private var suggestionGeneration = 0L
     private var shiftState = ShiftState.LOWER
     private var lastShiftClickTime = 0L
-    private var lastSpaceClickTime = 0L
     private var isSpacePressed = false
     private var spaceCommittedByRollover = false
     private var lastCommittedChar: Char? = null
     private var prevCommittedChar: Char? = null
-    private var justExpandedMacroWithSpace = false
     private var justExpandedMacroBeforeDown = false
-    private var justInsertedAutoSpaceAfterPunct = false
-    private var lastAutoCorrection: Pair<String, String>? = null
+    private val inputDecoder: VnchInputDecoder by lazy {
+        VnchInputDecoder(
+            vnEngine = vnEngine,
+            macroEngine = macroEngine,
+            suggestionEngine = suggestionEngine,
+            prefs = prefs,
+            host = object : VnchInputDecoder.Host {
+                override fun activeIc() = this@VietKeyboardService.activeIc()
+                override fun markOwnIcEdit() = this@VietKeyboardService.markOwnIcEdit()
+                override fun isLettersMode() = mode == Mode.LETTERS
+                override fun isVietnameseMode() = isVietnameseMode
+                override fun isForceRawAsciiForField() = forceRawAsciiForField
+                override fun isEditingClipboardItem() = isClipboardPanelOpen && clipboardPanelController?.isEditingItem == true
+                override fun isEmojiSearchActive() = emojiPanelController.isSearchActive
+                override fun appendEmojiSearchText(text: String) = emojiPanelController.appendSearchText(text)
+                override fun backspaceEmojiSearchText() = emojiPanelController.backspaceSearchText()
+                override fun confirmEmojiSearch() = emojiPanelController.confirmSearch()
+                override fun dismissAltPopupIfShowing() { if (altPopup?.isShowing == true) dismissAltPopup() }
+                override fun isShiftActive() = shiftState != ShiftState.LOWER
+                override fun consumeShiftIfShifted() {
+                    if (shiftState == ShiftState.SHIFTED) {
+                        shiftState = ShiftState.LOWER
+                        refreshLetterKeyLabels()
+                    }
+                }
+                override fun isSpacePressed() = isSpacePressed
+                override fun setSpacePressed(pressed: Boolean) { isSpacePressed = pressed }
+                override fun isSpaceCommittedByRollover() = spaceCommittedByRollover
+                override fun setSpaceCommittedByRollover(committed: Boolean) { spaceCommittedByRollover = committed }
+                override fun isBackspaceRepeating() = backspaceRepeating
+                override fun getLastGlideCommittedLength() = lastGlideCommittedLength
+                override fun clearLastGlideCommittedLength() { lastGlideCommittedLength = 0 }
+                override fun getEnComposing() = enComposing
+                override fun getCurrentTokenBuffer() = currentTokenBuffer
+                override fun getTouchNeighbors() = touchNeighbors
+                override fun getPrevCommittedWord1() = prevCommittedWord1
+                override fun getPrevCommittedWord2() = prevCommittedWord2
+                override fun recordCommittedWord(word: String, forceImmediate: Boolean) = this@VietKeyboardService.recordCommittedWord(word, forceImmediate)
+                override fun isMacroTrigger(c: Char) = this@VietKeyboardService.isMacroTrigger(c)
+                override fun tryExpandMacroOnTrigger(c: Char) = this@VietKeyboardService.tryExpandMacroOnTrigger(c)
+                override fun trackCommittedChar(c: Char?) = this@VietKeyboardService.trackCommittedChar(c)
+                override fun getLastCommittedChar() = lastCommittedChar
+                override fun getPrevCommittedChar() = prevCommittedChar
+                override fun updateAutoCapitalization(beforeText: String?) = this@VietKeyboardService.updateAutoCapitalization(beforeText)
+                override fun updateSuggestions(word: String) = this@VietKeyboardService.updateSuggestions(word)
+                override fun scheduleSuggestionsUpdate(word: String) = this@VietKeyboardService.scheduleSuggestionsUpdate(word)
+                override fun updateSelectionToolbarState(selected: Boolean) = this@VietKeyboardService.updateSelectionToolbarState(selected)
+                override fun syncContextFromEditor() = this@VietKeyboardService.syncContextFromEditor()
+                override fun deleteBeforeCursorSmart(ic: android.view.inputmethod.InputConnection, count: Int) = this@VietKeyboardService.deleteBeforeCursorSmart(ic, count)
+            }
+        )
+    }
     private var hasTextSelection = false
     private var aiToolsPopup: PopupWindow? = null
     private var pendingRolloverAction: (() -> Unit)? = null
     private var pendingRolloverCancel: (() -> Unit)? = null
     private var pendingSuggestionRunnable: Runnable? = null
     private var lastOwnIcEditMs = 0L
-    private var lastBackspaceClickTime = 0L
     private var backspaceRepeating = false
     private var lastGlideCommittedLength = 0
     private var prevCommittedWord2 = ""
@@ -418,8 +465,8 @@ class VietKeyboardService : InputMethodService() {
         touchNeighbors.clear()
         enComposing.clear()
         lastGlideCommittedLength = 0
-        justExpandedMacroWithSpace = false
-        lastAutoCorrection = null
+        inputDecoder.justExpandedMacroWithSpace = false
+        inputDecoder.lastAutoCorrection = null
         val initStart = attribute?.initialSelStart ?: -1
         val initEnd = attribute?.initialSelEnd ?: -1
         cachedSelStart = if (initStart >= 0) initStart else -1
@@ -550,7 +597,7 @@ class VietKeyboardService : InputMethodService() {
     private fun setupCanvasKeyboard(cv: KeyboardCanvasView) {
         cv.onHaptic = { isLong -> performKeyFeedback(cv, isLongPress = isLong) }
         cv.onLetterDown = { ch ->
-            justExpandedMacroBeforeDown = justExpandedMacroWithSpace
+            justExpandedMacroBeforeDown = inputDecoder.justExpandedMacroWithSpace
             // v1.6 touchNeighbors: nối cv.lastTouchNeighbor (keyboard) vào suggestion touch-neighbor
             touchNeighbors.add(cv.lastTouchNeighbor)
             onChar(ch)
@@ -622,7 +669,7 @@ class VietKeyboardService : InputMethodService() {
                     ic.commitText("", 1)
                     currentTokenBuffer.clear()
         touchNeighbors.clear()
-                    justExpandedMacroWithSpace = false
+                    inputDecoder.justExpandedMacroWithSpace = false
                     updateAutoCapitalization()
                     updateSuggestions("")
                 } else {
@@ -851,7 +898,7 @@ class VietKeyboardService : InputMethodService() {
                             ic.commitText("", 1)
                             currentTokenBuffer.clear()
         touchNeighbors.clear()
-                            justExpandedMacroWithSpace = false
+                            inputDecoder.justExpandedMacroWithSpace = false
                             updateAutoCapitalization()
                             updateSuggestions("")
                         } else if (ic != null) {
@@ -919,41 +966,17 @@ class VietKeyboardService : InputMethodService() {
         enComposing.clear()
         if (finishedWord.isNotEmpty()) recordCommittedWord(finishedWord)
         if (isVietnameseMode) vnEngine.reset()
-        justExpandedMacroWithSpace = (c == ' ')
-        lastAutoCorrection = null
+        inputDecoder.justExpandedMacroWithSpace = (c == ' ')
+        inputDecoder.lastAutoCorrection = null
         trackCommittedChar(c)
         updateAutoCapitalization()
         scheduleSuggestionsUpdate("")
         return true
     }
 
-    private fun onDigitOrSymbol(text: String) {
-        if (text.length == 1 && tryExpandMacroOnTrigger(text[0])) return
-        commitRaw(text)
-    }
+    private fun onDigitOrSymbol(text: String) = inputDecoder.onDigitOrSymbol(text)
 
-    private fun onSecondarySymbol(symbol: String) {
-        val ic = activeIc() ?: return
-        // Nếu ký hiệu phụ là chữ cái tiếng Việt (vd: phím D có ký hiệu phụ 'đ'/'Đ' chuẩn Gboard Tiếng Việt),
-        // tự động khớp chữ HOA/thường theo trạng thái Shift và đưa vào bộ gõ.
-        if (symbol.length == 1 && symbol[0].isLetter()) {
-            val ch = if (shiftState != ShiftState.LOWER) symbol.uppercase()[0] else symbol.lowercase()[0]
-            onChar(ch)
-            if (shiftState == ShiftState.SHIFTED) {
-                shiftState = ShiftState.LOWER
-                refreshLetterKeyLabels()
-            }
-            return
-        }
-        // Dấu câu lấy từ long-press alternate (vd: !, ? trên phím . / ,) phải đi cùng
-        // đường onPunctuation để được chốt nguyên tử cùng từ đang gõ và tự thêm dấu cách.
-        if (symbol.length == 1 && symbol[0] in ".,;:!?") {
-            onPunctuation(symbol[0])
-            return
-        }
-        if (symbol.length == 1 && tryExpandMacroOnTrigger(symbol[0])) return
-        commitRaw(symbol)
-    }
+    private fun onSecondarySymbol(symbol: String) = inputDecoder.onSecondarySymbol(symbol)
 
     private fun flushPendingRollover() {
         val action = pendingRolloverAction
@@ -981,380 +1004,17 @@ class VietKeyboardService : InputMethodService() {
         popupHandler.postDelayed(runnable, 25L)
     }
 
-    private fun onSpacePressed(): Boolean {
-        val ic = activeIc() ?: return false
-        markOwnIcEdit()
-        if (justInsertedAutoSpaceAfterPunct) {
-            justInsertedAutoSpaceAfterPunct = false
-            return false
-        }
-        val now = System.currentTimeMillis()
-        // Gboard Double-space period option (không cần IPC getTextBeforeCursor)
-        if (prefs.doubleSpacePeriod && now - lastSpaceClickTime < 350L && !vnEngine.isComposing) {
-            if (lastCommittedChar == ' ' && prevCommittedChar?.isLetterOrDigit() == true) {
-                ic.beginBatchEdit()
-                ic.deleteSurroundingText(1, 0)
-                ic.commitText(". ", 1)
-                ic.endBatchEdit()
-                trackCommittedChar('.')
-                trackCommittedChar(' ')
-                lastSpaceClickTime = 0L
-                updateAutoCapitalization()
-                scheduleSuggestionsUpdate("")
-                return true
-            }
-        }
-        lastSpaceClickTime = now
-        onChar(' ')
-        return true
-    }
+    private fun onSpacePressed(): Boolean = inputDecoder.onSpacePressed()
 
-    private fun onPunctuation(c: Char) {
-        val ic = activeIc()
-        ic?.beginBatchEdit()
-        if (justExpandedMacroWithSpace && c in ".,;:!?") {
-            justExpandedMacroWithSpace = false
-            ic?.deleteSurroundingText(1, 0)
-        }
-        onChar(c)
-        if (prefs.autoSpaceAfterPunctuation && (c == ',' || c == '.' || c == '!' || c == '?')) {
-            ic?.commitText(" ", 1)
-            trackCommittedChar(' ')
-            justInsertedAutoSpaceAfterPunct = true
-        } else {
-            justInsertedAutoSpaceAfterPunct = false
-        }
-        ic?.endBatchEdit()
-        lastSpaceClickTime = 0L
-        updateAutoCapitalization()
-    }
+    private fun onPunctuation(c: Char) = inputDecoder.onPunctuation(c)
 
-    private fun onChar(c: Char) {
-        if (emojiPanelController.isSearchActive) {
-            emojiPanelController.appendSearchText(c.toString())
-            return
-        }
-        if (c != ' ') {
-            justInsertedAutoSpaceAfterPunct = false
-            macroEngine.clearLastExpansion()
-        }
-        // Space rollover: nếu ngón tay vẫn đang giữ Space (chưa swipe/long-press) mà chạm phím khác, chốt Space ngay
-        if (c != ' ' && isSpacePressed && !spaceCommittedByRollover) {
-            isSpacePressed = false
-            val committed = onSpacePressed()
-            spaceCommittedByRollover = committed
-        }
-        lastGlideCommittedLength = 0
-        if (altPopup?.isShowing == true) dismissAltPopup()
-        val ic = activeIc() ?: return
-        markOwnIcEdit()
-        if (mode != Mode.LETTERS) {
-            commitRaw(c.toString())
-            return
-        }
-        val isEditingClip = isClipboardPanelOpen && clipboardPanelController?.isEditingItem == true
-        if (!isVietnameseMode || (forceRawAsciiForField && !isEditingClip)) {
-            if (isMacroTrigger(c)) {
-                val finishedEn = enComposing.toString()
-                val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedEn
-                enComposing.clear()
-                currentTokenBuffer.clear()
-        touchNeighbors.clear()
-                if (finishedEn.isNotEmpty()) {
-                    recordCommittedWord(finishedEn)
-                }
-                if (prefs.macroEnabled && tokenForMacro.isNotEmpty() && macroEngine.tryExpand(
-                        ic, c,
-                        beforeCursor = tokenForMacro,
-                        displayToken = vnEngine.composingText,
-                        useKeyEventDelete = (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE || vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELAYED)
-                    )
-                ) {
-                    justExpandedMacroWithSpace = (c == ' ')
-                    trackCommittedChar(c)
-                    updateAutoCapitalization()
-                    updateSuggestions("")
-                    return
-                }
-                justExpandedMacroWithSpace = false
-                ic.commitText(c.toString(), 1)
-                trackCommittedChar(c)
-                updateAutoCapitalization()
-                updateSuggestions("")
-                return
-            }
-            if (c.isLetterOrDigit() || c == '\'') {
-                if (c.isLetter() || c == '\'') enComposing.append(c) else enComposing.clear()
-                currentTokenBuffer.append(c)
-            } else {
-                enComposing.clear()
-                currentTokenBuffer.clear()
-        touchNeighbors.clear()
-            }
-            ic.commitText(c.toString(), 1)
-            trackCommittedChar(c)
-            updateAutoCapitalization()
-            updateSuggestions(enComposing.toString())
-            return
-        }
-        if (isMacroTrigger(c)) {
-            val finishedWord = vnEngine.composingText
-            val tokenForMacro = if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.toString() else finishedWord
-            val composingLen = finishedWord.length
-            currentTokenBuffer.clear()
-        touchNeighbors.clear()
-            if (prefs.macroEnabled && tokenForMacro.isNotEmpty() &&
-                macroEngine.tryExpand(
-                    ic, c,
-                    beforeCursor = tokenForMacro,
-                    composingLength = composingLen,
-                    displayToken = finishedWord,
-                    useKeyEventDelete = (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE || vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELAYED)
-                )
-            ) {
-                if (finishedWord.isNotEmpty()) recordCommittedWord(finishedWord)
-                vnEngine.reset() // composing span cleared by tryExpand
-                justExpandedMacroWithSpace = (c == ' ')
-                lastAutoCorrection = null
-                trackCommittedChar(c)
-                updateAutoCapitalization()
-                scheduleSuggestionsUpdate("")
-                return
-            }
-            if (c == ' ' && prefs.autoCorrection && finishedWord.length in 2..7) {
-                val corrected = suggestionEngine.findSpatialAutoCorrection(
-                    typedWord = finishedWord,
-                    prevWord1 = prevCommittedWord1,
-                    prevWord2 = prevCommittedWord2,
-                    whitelist = prefs.englishWhitelist
-                )
-                if (corrected != null && corrected != finishedWord) {
-                    val replacement = "$corrected "
-                    ic.beginBatchEdit()
-                    vnEngine.reset(ic)
-                    ic.commitText(replacement, 1)
-                    ic.endBatchEdit()
-                    lastAutoCorrection = finishedWord to replacement
-                    justExpandedMacroWithSpace = false
-                    recordCommittedWord(corrected)
-                    trackCommittedChar(' ')
-                    updateAutoCapitalization()
-                    scheduleSuggestionsUpdate("")
-                    return
-                }
-            }
-            if (finishedWord.isNotEmpty()) {
-                recordCommittedWord(finishedWord)
-            }
-            lastAutoCorrection = null
-            justExpandedMacroWithSpace = false
-            // Chốt từ + dấu câu trong một lần commitText để editor không kịp auto-correct
-            // (lỗi dấu thanh trên 'o' bị dời sang 'a' khi gõ '!', '?').
-            vnEngine.commit(ic, c.toString())
-            trackCommittedChar(c)
-            updateAutoCapitalization()
-            scheduleSuggestionsUpdate("")
-            return
-        }
+    private fun onChar(c: Char) = inputDecoder.onChar(c)
 
-        lastAutoCorrection = null
-        justExpandedMacroWithSpace = false
-        val handled = vnEngine.onChar(c, ic)
-        if (!handled) {
-            vnEngine.commit(ic)
-            ic.commitText(c.toString(), 1)
-        }
-        if (c.isLetterOrDigit()) {
-            currentTokenBuffer.append(c)
-        } else {
-            currentTokenBuffer.clear()
-        touchNeighbors.clear()
-        }
-        trackCommittedChar(c)
-        scheduleSuggestionsUpdate(vnEngine.composingText)
-    }
+    private fun commitRaw(text: String) = inputDecoder.commitRaw(text)
 
-    private fun commitRaw(text: String) {
-        if (emojiPanelController.isSearchActive) {
-            emojiPanelController.appendSearchText(text)
-            return
-        }
-        lastGlideCommittedLength = 0
-        justExpandedMacroWithSpace = false
-        if (altPopup?.isShowing == true) dismissAltPopup()
-        val ic = activeIc() ?: return
-        markOwnIcEdit()
-        // Atomic commit: tránh để editor nhận một sự kiện finishComposingText riêng
-        // rồi mới nhận ký hiệu, vì nó có thể tự "sửa" hóa -> hoá trước khi chèn ký hiệu.
-        vnEngine.commit(ic, text)
-        if (text.isNotEmpty() && text.all { it.isLetterOrDigit() }) {
-            currentTokenBuffer.append(text)
-        } else {
-            currentTokenBuffer.clear()
-        touchNeighbors.clear()
-        }
-        trackCommittedChar(text.lastOrNull())
-        updateAutoCapitalization()
-        updateSuggestions("")
-    }
+    private fun resyncAfterBackspaceRepeat() = inputDecoder.resyncAfterBackspaceRepeat()
 
-    private fun resyncAfterBackspaceRepeat() {
-        val ic = activeIc() ?: return
-        if (mode != Mode.LETTERS || !isVietnameseMode) {
-            vnEngine.reset()
-            return
-        }
-        if (vnEngine.isComposing) return
-        if (!vnEngine.useComposingSpan || !vnEngine.allowRehydrate) return
-        val before = ic.getTextBeforeCursor(32, 0)?.toString().orEmpty()
-        val prevWord = before.takeLastWhile { it.isLetter() }
-        if (prevWord.isNotEmpty()) {
-            markOwnIcEdit()
-            vnEngine.rehydrateWord(prevWord, ic)
-        } else {
-            vnEngine.reset()
-        }
-    }
-
-    private fun onBackspace() {
-        if (emojiPanelController.isSearchActive) {
-            emojiPanelController.backspaceSearchText()
-            return
-        }
-        val ic = activeIc() ?: return
-        markOwnIcEdit()
-        val now = System.currentTimeMillis()
-        justExpandedMacroWithSpace = false
-        justInsertedAutoSpaceAfterPunct = false
-
-        // Delete active text selection (e.g. Select All + Backspace)
-        if (!ic.getSelectedText(0).isNullOrEmpty()) {
-            vnEngine.reset()
-            enComposing.clear()
-            currentTokenBuffer.clear()
-        touchNeighbors.clear()
-            lastGlideCommittedLength = 0
-            lastAutoCorrection = null
-            ic.commitText("", 1)
-            updateSelectionToolbarState(false)
-            trackCommittedChar(null)
-            updateAutoCapitalization()
-            updateSuggestions("")
-            return
-        }
-        if (lastGlideCommittedLength > 0 && !backspaceRepeating) {
-            currentTokenBuffer.clear()
-        touchNeighbors.clear()
-        } else if (currentTokenBuffer.isNotEmpty()) {
-            currentTokenBuffer.deleteCharAt(currentTokenBuffer.length - 1)
-            if (touchNeighbors.isNotEmpty()) touchNeighbors.removeAt(touchNeighbors.lastIndex)
-        }
-
-        // 0. Gboard Glide Typing behavior: Single Backspace immediately after a glided word deletes the whole glided word
-        if (lastGlideCommittedLength > 0 && !backspaceRepeating) {
-            ic.deleteSurroundingText(lastGlideCommittedLength, 0)
-            lastGlideCommittedLength = 0
-            syncContextFromEditor()
-            updateAutoCapitalization()
-            updateSuggestions("")
-            return
-        }
-        lastGlideCommittedLength = 0
-
-        // 0b. Undo spatial auto-correction on immediate Backspace (Gboard behavior)
-        val autoCorr = lastAutoCorrection
-        if (autoCorr != null && prefs.undoAutoCorrectOnBackspace && !backspaceRepeating) {
-            val (origWord, committedReplacement) = autoCorr
-            lastAutoCorrection = null
-            ic.beginBatchEdit()
-            ic.deleteSurroundingText(committedReplacement.length, 0)
-            ic.commitText("$origWord ", 1)
-            ic.endBatchEdit()
-            recordCommittedWord(origWord, forceImmediate = true)
-            trackCommittedChar(' ')
-            updateAutoCapitalization()
-            scheduleSuggestionsUpdate("")
-            return
-        }
-        lastAutoCorrection = null
-
-        // 1. 2-step backspace to undo last macro expansion (independent of 600ms timeout, with suppressed_macro)
-        val lastMacro = macroEngine.lastExpansion
-        if (lastMacro != null && !backspaceRepeating) {
-            when (macroEngine.undoState) {
-                MacroEngine.UndoState.EXPANDED -> {
-                    ic.deleteSurroundingText(1, 0)
-                    macroEngine.markTriggerDeleted()
-                    lastBackspaceClickTime = now
-                    scheduleSuggestionsUpdate("")
-                    return
-                }
-                MacroEngine.UndoState.TRIGGER_DELETED -> {
-                    val (orig, expanded) = lastMacro
-                    val before = ic.getTextBeforeCursor(expanded.length + 2, 0)?.toString().orEmpty()
-                    val expandedAfterOneDelete = expanded.dropLast(1)
-                    if (expandedAfterOneDelete.isNotEmpty() && before.endsWith(expandedAfterOneDelete)) {
-                        val rawToken = orig.dropLast(1)
-                        ic.beginBatchEdit()
-                        ic.deleteSurroundingText(expandedAfterOneDelete.length, 0)
-                        ic.commitText(rawToken, 1)
-                        ic.endBatchEdit()
-                        macroEngine.markSuppressed(rawToken)
-                        lastBackspaceClickTime = 0L
-                        scheduleSuggestionsUpdate("")
-                        return
-                    } else {
-                        macroEngine.clearLastExpansion()
-                    }
-                }
-                MacroEngine.UndoState.NONE -> macroEngine.clearLastExpansion()
-            }
-        } else if (lastMacro != null) {
-            macroEngine.clearLastExpansion()
-        }
-        lastBackspaceClickTime = now
-
-        // 2. Normal Vietnamese composing backspace
-        if (mode == Mode.LETTERS && isVietnameseMode && vnEngine.onBackspace(ic)) {
-            if (!backspaceRepeating) scheduleSuggestionsUpdate(vnEngine.composingText)
-            return
-        }
-        if (mode == Mode.LETTERS && !isVietnameseMode && enComposing.isNotEmpty()) {
-            enComposing.deleteCharAt(enComposing.length - 1)
-            deleteBeforeCursorSmart(ic, 1)
-            if (!backspaceRepeating) {
-                updateSuggestions(enComposing.toString())
-                updateAutoCapitalization()
-            }
-            return
-        }
-
-        // 3. Delete 1 char; if we land on a word, rehydrate it as composing in one batch
-        if (!backspaceRepeating && mode == Mode.LETTERS && isVietnameseMode && vnEngine.allowRehydrate) {
-            val before = ic.getTextBeforeCursor(33, 0)?.toString().orEmpty()
-            if (before.isNotEmpty()) {
-                val afterDel = before.dropLast(1)
-                val prevWord = afterDel.takeLastWhile { it.isLetter() }
-                if (prevWord.isNotEmpty()) {
-                    if (vnEngine.useComposingSpan) {
-                        vnEngine.rehydrateFromRing(prevWord, ic, beforeLen = prevWord.length + 1, afterLen = 0)
-                    } else {
-                        ic.deleteSurroundingText(1, 0)
-                        vnEngine.rehydrateWord(prevWord, ic)
-                    }
-                    scheduleSuggestionsUpdate(vnEngine.composingText)
-                    updateAutoCapitalization(afterDel)
-                    return
-                }
-            }
-        }
-        deleteBeforeCursorSmart(ic, 1)
-        if (!backspaceRepeating) {
-            val afterDel = ic.getTextBeforeCursor(4, 0)?.toString().orEmpty()
-            updateAutoCapitalization(afterDel)
-            scheduleSuggestionsUpdate("")
-        }
-    }
+    private fun onBackspace() = inputDecoder.onBackspace()
 
     private fun deleteBeforeCursorSmart(ic: android.view.inputmethod.InputConnection, count: Int) {
         if (count <= 0) return
@@ -1617,7 +1277,7 @@ class VietKeyboardService : InputMethodService() {
         if (currentTokenBuffer.isNotEmpty()) currentTokenBuffer.deleteCharAt(currentTokenBuffer.length - 1)
         lastCommittedChar = prevCommittedChar
         prevCommittedChar = null
-        justExpandedMacroWithSpace = justExpandedMacroBeforeDown
+        inputDecoder.justExpandedMacroWithSpace = justExpandedMacroBeforeDown
     }
 
     private fun undoDownSpaceCommit() {
@@ -1699,7 +1359,7 @@ class VietKeyboardService : InputMethodService() {
     private fun deleteWordBeforeCursor() {
         currentTokenBuffer.clear()
         touchNeighbors.clear()
-        justExpandedMacroWithSpace = false
+        inputDecoder.justExpandedMacroWithSpace = false
         val ic = activeIc() ?: return
         markOwnIcEdit()
         if (vnEngine.isComposing) {
@@ -1717,28 +1377,7 @@ class VietKeyboardService : InputMethodService() {
         updateSuggestions("")
     }
 
-    private fun onEnter() {
-        if (emojiPanelController.isSearchActive) {
-            emojiPanelController.confirmSearch()
-            return
-        }
-        currentTokenBuffer.clear()
-        touchNeighbors.clear()
-        justExpandedMacroWithSpace = false
-        lastGlideCommittedLength = 0
-        trackCommittedChar('\n')
-        val ic = activeIc() ?: return
-        markOwnIcEdit()
-        vnEngine.commit(ic)
-        if (isClipboardPanelOpen && clipboardPanelController?.isEditingItem == true) {
-            ic.commitText("\n", 1)
-        } else {
-            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
-        }
-        updateAutoCapitalization()
-        updateSuggestions("")
-    }
+    private fun onEnter() = inputDecoder.onEnter()
 
     private fun onStripDiacritics() {
         val ic = currentInputConnection ?: return
@@ -2270,7 +1909,7 @@ class VietKeyboardService : InputMethodService() {
     private fun acceptSuggestion(word: String) {
         currentTokenBuffer.clear()
         touchNeighbors.clear()
-        justExpandedMacroWithSpace = false
+        inputDecoder.justExpandedMacroWithSpace = false
         val ic = activeIc() ?: return
         markOwnIcEdit()
         val textToCommit = if (vnEngine.stripAccentsOnCommit) {
