@@ -32,7 +32,7 @@ import com.vnchflex.vietkeyboard.settings.SettingsActivity
 import com.vnchflex.vietkeyboard.suggestion.SuggestionEngine
 
 class VietKeyboardService : InputMethodService() {
-    private enum class Mode { LETTERS, SYMBOLS1, SYMBOLS2 }
+    private enum class Mode { LETTERS, SYMBOLS1, SYMBOLS2, NUMPAD }
     private enum class ShiftState { LOWER, SHIFTED, CAPS_LOCK }
 
     private lateinit var prefs: KeyboardPreferences
@@ -426,6 +426,7 @@ class VietKeyboardService : InputMethodService() {
         }
         syncPreferencesToEngines()
         applyPreferencesToView()
+        showMode(if (isNumericInputType(info)) Mode.NUMPAD else Mode.LETTERS)
         updateAutoCapitalization()
         updateSuggestions(vnEngine.composingText)
         // Android 10+: đọc clipboard khi keyboard vừa mở + được hệ thống cấp quyền (không đọc khi nền)
@@ -940,7 +941,16 @@ class VietKeyboardService : InputMethodService() {
             Mode.LETTERS -> KeyboardCanvasView.Page.LETTERS
             Mode.SYMBOLS1 -> KeyboardCanvasView.Page.SYMBOLS1
             Mode.SYMBOLS2 -> KeyboardCanvasView.Page.SYMBOLS2
+            Mode.NUMPAD -> KeyboardCanvasView.Page.NUMPAD
         }
+    }
+
+    private fun isNumericInputType(info: EditorInfo?): Boolean {
+        info ?: return false
+        val klass = info.inputType and android.text.InputType.TYPE_MASK_CLASS
+        return klass == android.text.InputType.TYPE_CLASS_NUMBER ||
+            klass == android.text.InputType.TYPE_CLASS_PHONE ||
+            klass == android.text.InputType.TYPE_CLASS_DATETIME
     }
 
     private fun tryExpandMacroOnTrigger(c: Char): Boolean {

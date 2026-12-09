@@ -31,7 +31,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : View(context, attrs) {
 
-    enum class Page { LETTERS, SYMBOLS1, SYMBOLS2 }
+    enum class Page { LETTERS, SYMBOLS1, SYMBOLS2, NUMPAD }
     enum class KeyRole { CHAR, NUMBER, SHIFT, BACKSPACE, MODE_SYMBOLS1, MODE_SYMBOLS2, MODE_LETTERS, COMMA, DOT, SWITCH_LANG, SPACE, ENTER }
 
     data class KeySpec(
@@ -283,8 +283,44 @@ class KeyboardCanvasView @JvmOverloads constructor(
             Page.LETTERS -> buildLettersPage()
             Page.SYMBOLS1 -> buildSymbols1Page()
             Page.SYMBOLS2 -> buildSymbols2Page()
+            Page.NUMPAD -> buildNumpadPage()
         }
         layoutKeyRects(width, height)
+    }
+
+    private fun buildNumpadPage() {
+        rows.add(
+            listOf(
+                KeySpec("num_1", KeyRole.NUMBER, "1", weight = 1f),
+                KeySpec("num_2", KeyRole.NUMBER, "2", weight = 1f),
+                KeySpec("num_3", KeyRole.NUMBER, "3", weight = 1f),
+                KeySpec("num_minus", KeyRole.NUMBER, "-", weight = 0.85f),
+            )
+        )
+        rows.add(
+            listOf(
+                KeySpec("num_4", KeyRole.NUMBER, "4", weight = 1f),
+                KeySpec("num_5", KeyRole.NUMBER, "5", weight = 1f),
+                KeySpec("num_6", KeyRole.NUMBER, "6", weight = 1f),
+                KeySpec("num_dot", KeyRole.DOT, ".", weight = 0.85f),
+            )
+        )
+        rows.add(
+            listOf(
+                KeySpec("num_7", KeyRole.NUMBER, "7", weight = 1f),
+                KeySpec("num_8", KeyRole.NUMBER, "8", weight = 1f),
+                KeySpec("num_9", KeyRole.NUMBER, "9", weight = 1f),
+                KeySpec("key_backspace", KeyRole.BACKSPACE, "⌫", weight = 0.85f),
+            )
+        )
+        rows.add(
+            listOf(
+                KeySpec("key_mode_letters", KeyRole.MODE_LETTERS, "ABC", weight = 1f),
+                KeySpec("num_0", KeyRole.NUMBER, "0", weight = 1f),
+                KeySpec("num_comma", KeyRole.COMMA, ",", weight = 1f),
+                KeySpec("key_enter", KeyRole.ENTER, "↵", weight = 0.85f),
+            )
+        )
     }
 
     private fun buildLettersPage() {
