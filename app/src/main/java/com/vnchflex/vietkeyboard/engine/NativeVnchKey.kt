@@ -53,6 +53,10 @@ class NativeVnchKey : Closeable {
         }
     }
 
+    fun setTypeWToU(mode: Int) {
+        if (handle != 0L) nativeSetTypeWToU(handle, mode)
+    }
+
     override fun close() {
         if (handle != 0L) {
             nativeDestroy(handle)
@@ -76,6 +80,7 @@ class NativeVnchKey : Closeable {
             quickEndConsonant: Boolean,
             autoRestoreEnglish: Boolean
         )
+        @JvmStatic private external fun nativeSetTypeWToU(ptr: Long, mode: Int)
         @JvmStatic private external fun nativeSetWhitelist(ptr: Long, words: Array<String>)
         @JvmStatic private external fun nativeProcessKey(
             ptr: Long,

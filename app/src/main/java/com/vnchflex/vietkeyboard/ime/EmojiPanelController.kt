@@ -27,10 +27,68 @@ class EmojiPanelController(
 
     private var activeView: EmojiKeyboardView? = null
     private var activePopup: PopupWindow? = null
+    private var inlineRoot: android.view.ViewGroup? = null
+    private var inlineOnClosed: (() -> Unit)? = null
 
     fun show(anchor: View) {
         EmojiCatalogLoader.load(context) { content ->
             showGridPopup(anchor, content)
+        }
+    }
+
+    fun showInline(
+        root: android.view.ViewGroup,
+        canvas: View?,
+        topStrip: View?,
+        onClosed: () -> Unit
+    ) {
+        EmojiCatalogLoader.load(context) { _ ->
+            dismiss()
+            val density = context.resources.displayMetrics.density
+            val heightPx = root.height.takeIf { it > 0 } ?: (keyboardHeightProvider().takeIf { it > 0 } ?: (260 * density).toInt())
+            val emojiView = EmojiKeyboardView(context).apply {
+                onEmojiSelected = { emoji ->
+                    this@EmojiPanelController.onEmojiSelected(this, emoji)
+                }
+                onBackspaceRequested = {
+                    if (isSearchActive) {
+                        backspaceSearchText()
+                    } else {
+                        onBackspace()
+                    }
+                }
+                onLettersRequested = { dismiss() }
+                onSearchFocusChanged = { searching ->
+                    isSearchActive = searching
+                    setSearchMode(searching)
+                    if (searching) {
+                        layoutParams = android.widget.LinearLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            (104 * density).toInt()
+                        )
+                        canvas?.visibility = View.VISIBLE
+                    } else {
+                        layoutParams = android.widget.LinearLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            heightPx
+                        )
+                        canvas?.visibility = View.GONE
+                    }
+                }
+            }
+            activeView = emojiView
+            inlineRoot = root
+            inlineOnClosed = onClosed
+            topStrip?.visibility = View.GONE
+            canvas?.visibility = View.GONE
+            root.addView(
+                emojiView,
+                0,
+                android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    heightPx
+                )
+            )
         }
     }
 
@@ -57,7 +115,19 @@ class EmojiPanelController(
     }
 
     fun dismiss() {
+        isSearchActive = false
         activePopup?.dismiss()
+        activePopup = null
+        val view = activeView
+        val root = inlineRoot
+        val onClosed = inlineOnClosed
+        activeView = null
+        inlineRoot = null
+        inlineOnClosed = null
+        if (view != null && root != null) {
+            root.removeView(view)
+            onClosed?.invoke()
+        }
     }
 
     private fun showGridPopup(anchor: View, @Suppress("UNUSED_PARAMETER") content: EmojiCatalogContent) {

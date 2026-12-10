@@ -50,6 +50,11 @@ class VietnameseEngine {
     var relaxedCoda: Boolean = false
     /** Cho phép gõ từ phương ngữ Nam Bộ (`dzìa`, `dzách`, `dzô`...) và phụ âm mở rộng (`f, j, w, z`) chuẩn vnchKey */
     var southernDialectAndGenZ: Boolean = true
+    var typeWToUMode: Int = 0 // 0 = NonStart (w đứng sau -> ư), 1 = Always (mọi w -> ư), 2 = Disabled
+        set(value) {
+            field = value
+            nativeEngine?.setTypeWToU(value)
+        }
     /** Tự động khôi phục từ tiếng Anh khi gõ trong chế độ Tiếng Việt (vd: text -> text thay vì tẽt) */
     var autoRestoreEnglish: Boolean = true
     /** Danh sách từ ngoại lệ do người dùng thêm để giữ nguyên raw text */

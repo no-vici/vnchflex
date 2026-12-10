@@ -34,6 +34,10 @@ class EmojiKeyboardView @JvmOverloads constructor(
     var onEmojiSelected: (String) -> Unit = {}
     var onLettersRequested: () -> Unit = {}
     var onBackspaceRequested: () -> Unit = {}
+    private var isKaomojiMode = false
+    private var isSearchingState = false
+    private lateinit var emojiTabButton: TextView
+    private lateinit var kaomojiTabButton: TextView
     var onSearchFocusChanged: (Boolean) -> Unit = {}
 
     private val recents = EmojiRecentsStore(context)
@@ -47,11 +51,14 @@ class EmojiKeyboardView @JvmOverloads constructor(
 
     private val header = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val searchInput = EditText(context).apply {
-        hint = "Tìm emoji"
-        textSize = 14f
+        hint = "🔍 Tìm kiếm"
+        textSize = 13f
         setSingleLine(true)
-        background = GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(8).toFloat() }
-        setPadding(dp(12), 0, dp(12), 0)
+        background = GradientDrawable().apply {
+            setColor(Color.argb(28, 128, 128, 128))
+            cornerRadius = dp(18).toFloat()
+        }
+        setPadding(dp(12), dp(6), dp(12), dp(6))
     }
     private val grid = GridView(context).apply {
         numColumns = EmojiGridMetrics.columnsFor((resources.displayMetrics.widthPixels / density))
@@ -73,10 +80,20 @@ class EmojiKeyboardView @JvmOverloads constructor(
 
     init {
         orientation = VERTICAL
-        // header
-        header.addView(searchInput, LayoutParams(0, dp(46), 1f))
-        header.addView(View(context), LayoutParams(dp(1), dp(1))) // spacer
-        addView(header, LayoutParams(LayoutParams.MATCH_PARENT, dp(46)))
+        // top bar (Gboard): ← + pill Search + Category icons
+        header.addView(actionButton("←", "Quay lại") {
+            if (isSearchingState) {
+                confirmSearch()
+                onSearchFocusChanged(false)
+            } else {
+                onLettersRequested()
+            }
+        }, LayoutParams(dp(40), dp(46)))
+        header.addView(searchInput, LayoutParams(dp(116), dp(36)).apply {
+            marginEnd = dp(4)
+        })
+        header.addView(categoryScroll, LayoutParams(0, dp(46), 1f))
+        addView(header, LayoutParams(LayoutParams.MATCH_PARENT, dp(48)))
         // divider
         addView(topDivider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)))
         // content grid
@@ -84,12 +101,20 @@ class EmojiKeyboardView @JvmOverloads constructor(
         addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         // divider
         addView(bottomDivider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)))
-        // bottom bar: ABC + categories + backspace
-        bottom.addView(actionButton("ABC", "Về bàn phím") { onLettersRequested() }, LayoutParams(dp(52), dp(46)))
-        bottom.addView(categoryScroll, LayoutParams(0, dp(46), 1f))
-        bottom.addView(actionButton("⌫", "Xóa") { onBackspaceRequested() }, LayoutParams(dp(52), dp(46)))
-        addView(bottom, LayoutParams(LayoutParams.MATCH_PARENT, dp(46)))
+        // bottom bar (Gboard): ABC + Emoji tab + Kaomoji (:-) tab + Backspace
+        bottom.addView(actionButton("ABC", "Về bàn phím") { onLettersRequested() }, LayoutParams(dp(56), dp(46)))
+        emojiTabButton = actionButton("😊", "Emoji") { setKaomojiMode(false) }
+        kaomojiTabButton = actionButton(":-)", "Kaomoji") { setKaomojiMode(true) }
+        bottom.addView(emojiTabButton, LayoutParams(0, dp(38), 1f).apply {
+            marginStart = dp(4); marginEnd = dp(4)
+        })
+        bottom.addView(kaomojiTabButton, LayoutParams(0, dp(38), 1f).apply {
+            marginStart = dp(4); marginEnd = dp(4)
+        })
+        bottom.addView(actionButton("⌫", "Xóa") { onBackspaceRequested() }, LayoutParams(dp(56), dp(46)))
+        addView(bottom, LayoutParams(LayoutParams.MATCH_PARENT, dp(48)))
 
+        updateTabStyles()
         buildCategoryBar()
         wireSearch()
 
@@ -111,6 +136,62 @@ class EmojiKeyboardView @JvmOverloads constructor(
             setOnClickListener { onClick() }
         }
 
+    private val kaomojiList = listOf(
+        // Happy & Joy
+        "(◕‿◕)", "(✿◠‿◠)", "(≧∇≦)/", "(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧", "(^▽^)", "(⌒‿⌒)", "(☆▽☆)", "(o^▽^o)",
+        "(*^▽^*)", "( ´ ▽ ` )", "(´∀｀)", "(＾▽＾)", "٩(◕‿◕｡)۶", "\\(^ヮ^)/", "(ﾉ´ヮ`)ﾉ*: ･ﾟ", "(*≧ω≦*)",
+        "(o･ω･o)", "(^人^)", "(^ω^)", "(・∀・)", "(￣▽￣)", "(´ω｀)", "(*´▽`*)", "(^ー^)",
+        // Love & Cute
+        "(｡♥‿♥｡)", "(つ≧▽≦)つ", "(づ｡◕‿‿◕｡)づ", "(づ￣ ³￣)づ", "(♥ω♥*)", "(♡˙︶˙♡)", "(´ε｀ )♡", "( ´ ▽ ` ).｡ｏ♡",
+        "(*˘︶˘*).｡.:*♡", "(◍•ᴗ•◍)❤", "(◕‿◕)♡", "(´,,•ω•,,)♡", "(*^3^)/~☆", "( ˘ ³˘)♥", "(ʃƪ˘³˘)", "(灬º‿º灬)♡",
+        // Wink & Smug & Cool
+        "(^_−)☆", "(¬‿¬)", "(☞ﾟヮﾟ)☞", "☜(ﾟヮﾟ☜)", "(•_•)", "( •_•)>⌐■-■", "(⌐■_■)", "(￣ー￣)",
+        "(￣ω￣)", "(¬_¬ )", "(͡° ͜ʖ ͡°)", "(✧ω✧)", "(☆ω☆)", "(－‿－)", "(￣▽￣)ノ", "(´-ω-`)",
+        // Shrug & Confused & Surprised
+        "¯\\_(ツ)_/¯", "¯\\(°_o)/¯", "(⊙_⊙;)", "(O_O;)", "(°o°)", "(・_・;)", "(・・?", "(；一_一)",
+        "(・_・)", "(゜o゜)", "(@_@)", "(⊙_◎)", "(°ロ°)!", "(ﾟДﾟ;)", "Σ(°△°|||)", "(・・;)",
+        // Sad & Crying
+        "(╥﹏╥)", "(ಥ﹏ಥ)", "(T_T)", "(;_;)", "(ToT)", "(ノ_<。)", "(´；ω；`)", "(っ˘̩╭╮˘̩)っ",
+        "(｡•́︿•̀｡)", "(´-﹏-`；)", "(╯︵╰,)", "(μ_μ)", "(っ´ω`)ﾉ(╥ω╥)", "(；へ：)", "(´Д⊂ヽ", "(´･_･`)",
+        // Angry & Table Flip
+        "(╯°□°）╯︵ ┻━┻", "┬─┬ ノ( ゜-゜ノ)", "┻━┻ ︵ヽ(`Д´)ﾉ︵ ┻━┻", "(ง'̀-'́)ง", "(╬ಠ益ಠ)", "(눈_눈)", "(｀ε´)", "(ﾒ` ﾛ ´)",
+        "凸(｀0´)凸", "(҂ `з´ )", "(；￣Д￣)", "(￣^￣)", "( `ε´ )", "(＃`Д´)", "o(>< )o", "(>_<)",
+        // Animals & Misc
+        "ʕ•ᴥ•ʔ", "ʕ •ᴥ• ʔ", "(^・x・^)", "(=^･ω･^=)", "(=^･ｪ･^=)", "(U・x・U)", "(・⊝・)", "<コ:彡",
+        "／(≧ x ≦)＼", "( ´(00)ˋ )", "▼・ᴥ・▼", "૮ ・ﻌ・ა", "♪┏(・o･)┛♪", "♪┗(・o･)┓♪", "(っ•̀ω•́)っ✎⁾⁾", "(ง •̀_•́)ง"
+    )
+
+    private fun updateTabStyles() {
+        val activeBg = GradientDrawable().apply {
+            setColor(Color.argb(40, 26, 115, 232))
+            cornerRadius = dp(19).toFloat()
+        }
+        val inactiveBg = GradientDrawable().apply {
+            setColor(Color.argb(18, 128, 128, 128))
+            cornerRadius = dp(19).toFloat()
+        }
+        emojiTabButton.background = if (!isKaomojiMode) activeBg else inactiveBg
+        kaomojiTabButton.background = if (isKaomojiMode) activeBg else inactiveBg
+        emojiTabButton.alpha = if (!isKaomojiMode) 1.0f else 0.7f
+        kaomojiTabButton.alpha = if (isKaomojiMode) 1.0f else 0.7f
+    }
+
+    private fun setKaomojiMode(enabled: Boolean) {
+        if (isKaomojiMode == enabled) return
+        isKaomojiMode = enabled
+        updateTabStyles()
+        if (isKaomojiMode) {
+            grid.numColumns = 3
+            adapter.setItems(kaomojiList)
+            categoryScroll.visibility = View.INVISIBLE
+        } else {
+            grid.numColumns = EmojiGridMetrics.columnsFor((resources.displayMetrics.widthPixels / density))
+            categoryScroll.visibility = View.VISIBLE
+            buildCategoryBar()
+            refresh()
+        }
+    }
+
     private fun buildCategoryBar() {
         categoryRow.removeAllViews()
         for (category in EmojiCategory.entries) {
@@ -130,11 +211,16 @@ class EmojiKeyboardView @JvmOverloads constructor(
 
     private fun wireSearch() {
         searchInput.showSoftInputOnFocus = false
-        searchInput.isFocusable = false
-        searchInput.isFocusableInTouchMode = false
+        searchInput.isFocusable = true
+        searchInput.isFocusableInTouchMode = true
         searchInput.isClickable = true
         searchInput.setOnClickListener {
             onSearchFocusChanged(true)
+        }
+        searchInput.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus && !isSearchingState) {
+                onSearchFocusChanged(true)
+            }
         }
         searchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -144,11 +230,18 @@ class EmojiKeyboardView @JvmOverloads constructor(
     }
 
     fun setSearchMode(searching: Boolean) {
+        isSearchingState = searching
         val bottomVis = if (searching) View.GONE else View.VISIBLE
         topDivider.visibility = View.VISIBLE
         grid.visibility = View.VISIBLE
         bottomDivider.visibility = bottomVis
         bottom.visibility = bottomVis
+        categoryScroll.visibility = if (searching || isKaomojiMode) View.GONE else View.VISIBLE
+        (searchInput.layoutParams as? LayoutParams)?.let { lp ->
+            lp.width = if (searching) 0 else dp(116)
+            lp.weight = if (searching) 1f else 0f
+            searchInput.layoutParams = lp
+        }
         if (searching) {
             searchInput.requestFocus()
         }

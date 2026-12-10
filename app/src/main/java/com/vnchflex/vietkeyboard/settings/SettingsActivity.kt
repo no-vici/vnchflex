@@ -411,6 +411,12 @@ class SettingsActivity : AppCompatActivity() {
         ) { prefs.southernDialectAndGenZ = it }
 
         addSwitchItem(
+            title = "Biến phím w đứng sau thành ư (Non-Start)",
+            subtitle = "Giữ nguyên w ở đầu từ, chỉ biến w đứng sau thành ư (tắt để giữ nguyên mọi phím w)",
+            checked = prefs.typeWToUMode == 0
+        ) { prefs.typeWToUMode = if (it) 0 else 2 }
+
+        addSwitchItem(
             title = "Tốc gõ phụ âm đầu (cc/gg/qq)",
             subtitle = "Gõ nhanh cc → ch, gg → gi, qq → qu",
             checked = prefs.quickTelex

@@ -206,6 +206,11 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getBoolean("pref_vn_southern_genz", true)
         set(v) = prefs.edit().putBoolean("pref_vn_southern_genz", v).apply()
 
+    /** Chế độ gõ w → ư: 0 = NonStart (w đứng sau → ư, w đầu giữ nguyên), 1 = Always, 2 = Disabled */
+    var typeWToUMode: Int
+        get() = prefs.getInt("pref_type_w_to_u_mode", 0)
+        set(v) = prefs.edit().putInt("pref_type_w_to_u_mode", v).apply()
+
     /** Bật Macro / Bảng gõ tắt (vnchKey) */
     var macroEnabled: Boolean
         get() = prefs.getBoolean("pref_macro_enabled", true)

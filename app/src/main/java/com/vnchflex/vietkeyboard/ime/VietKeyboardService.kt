@@ -450,6 +450,9 @@ class VietKeyboardService : InputMethodService() {
         forceRawAsciiForField = shouldForceRawAsciiInput(attribute)
         noSuggestionsForField = shouldDisableSuggestions(attribute)
         noAutoCapitalizationForField = shouldDisableAutoCapitalization(attribute)
+        if (isInputViewShown) {
+            showMode(if (isNumericInputType(attribute)) Mode.NUMPAD else Mode.LETTERS)
+        }
         currentTargetPackage = attribute?.packageName.orEmpty()
         val nonComposingList = prefs.nonComposingPackages
         val isBanking = isBankingApp(currentTargetPackage)
@@ -492,6 +495,7 @@ class VietKeyboardService : InputMethodService() {
         vnEngine.quickTelex = prefs.quickTelex
         vnEngine.relaxedCoda = prefs.relaxedCoda
         vnEngine.southernDialectAndGenZ = prefs.southernDialectAndGenZ
+        vnEngine.typeWToUMode = prefs.typeWToUMode
         vnEngine.userWhitelist = prefs.englishWhitelist
         vnEngine.syncNativeOptions()
         if (::suggestionEngine.isInitialized) {
@@ -1255,10 +1259,19 @@ class VietKeyboardService : InputMethodService() {
     }
 
     /** v1.6 Full emoji keyboard — Funput `EmojiCatalog.json` + EmojiCatalogLoader + PopupWindow GridView + recents. */
-    private fun showEmojiPickerPopup(anchor: View) {
+    private fun showEmojiPickerPopup(@Suppress("UNUSED_PARAMETER") anchor: View) {
         dismissKeyPopup()
         dismissAltPopup()
-        emojiPanelController.show(anchor)
+        val root = keyboardView?.findViewById<LinearLayout>(R.id.keyboard_root)
+        if (root != null) {
+            val topStrip = root.findViewById<View>(R.id.top_strip_container)
+            emojiPanelController.showInline(root, canvasView, topStrip) {
+                topStrip?.visibility = if (prefs.showSuggestionStrip) View.VISIBLE else View.GONE
+                showMode(mode)
+            }
+        } else {
+            emojiPanelController.show(anchor)
+        }
     }
 
     private val emojiPanelController by lazy {
