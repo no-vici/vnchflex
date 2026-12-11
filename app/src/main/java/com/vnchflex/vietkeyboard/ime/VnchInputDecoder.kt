@@ -254,7 +254,7 @@ class VnchInputDecoder(
                 host.scheduleSuggestionsUpdate("")
                 return
             }
-            if (c == ' ' && prefs.autoCorrection && tokenForMacro.length >= 2 &&
+            if (c == ' ' && prefs.autoRestoreEnglish && tokenForMacro.length >= 2 &&
                 suggestionEngine.shouldPreferEnglishRaw(tokenForMacro, finishedWord, prefs.englishWhitelist)
             ) {
                 val replacement = "$tokenForMacro "

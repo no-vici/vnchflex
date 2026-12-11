@@ -661,7 +661,7 @@ class SettingsActivity : AppCompatActivity() {
         ) { prefs.autoCorrection = it }
 
         addSwitchItem(
-            title = "Tự động khôi phục tiếng Anh (Auto-restore English)",
+            title = "Tự động khôi phục Tiếng Anh (Auto-restore English)",
             subtitle = "Trả về từ tiếng Anh gốc khi bấm Space nếu từ sau Telex không hợp lệ (vd: saw → să → saw)",
             checked = prefs.autoRestoreEnglish
         ) { prefs.autoRestoreEnglish = it }
