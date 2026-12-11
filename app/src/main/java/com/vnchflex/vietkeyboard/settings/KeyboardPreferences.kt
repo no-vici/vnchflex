@@ -211,6 +211,11 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getInt("pref_type_w_to_u_mode", 0)
         set(v) = prefs.edit().putInt("pref_type_w_to_u_mode", v).apply()
 
+    /** Tự động khôi phục từ tiếng Anh (vd: saw -> să + Space -> saw) */
+    var autoRestoreEnglish: Boolean
+        get() = prefs.getBoolean("pref_auto_restore_english", true)
+        set(v) = prefs.edit().putBoolean("pref_auto_restore_english", v).apply()
+
     /** Bật Macro / Bảng gõ tắt (vnchKey) */
     var macroEnabled: Boolean
         get() = prefs.getBoolean("pref_macro_enabled", true)
