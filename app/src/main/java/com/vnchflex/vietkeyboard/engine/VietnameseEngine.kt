@@ -265,6 +265,25 @@ class VietnameseEngine {
             if (suffix.isNotEmpty()) ic.commitText(suffix, 1)
             return
         }
+        if (nativeEngine != null && suffix == " " && autoRestoreEnglish && renderedOutput.isNotEmpty()) {
+            val res = nativeEngine.processKey(' ')
+            if (res.autoRestored && res.commitText.isNotEmpty()) {
+                val restoredWord = res.commitText.removeSuffix(" ")
+                if (rawChars.isNotEmpty()) {
+                    pushToRing(rawChars.joinToString(""), restoredWord)
+                }
+                lastRawSnapshot = null
+                rawChars.clear()
+                renderedOutput = ""
+                if (useComposingSpan) {
+                    ic.commitText(editorTextFor(res.commitText), 1)
+                } else {
+                    if (res.backspaces > 0) ic.deleteSurroundingText(res.backspaces, 0)
+                    ic.commitText(res.commitText, 1)
+                }
+                return
+            }
+        }
         val finalStr = if (useComposingSpan && renderedOutput.isNotEmpty()) {
             editorTextFor(renderedOutput)
         } else {
