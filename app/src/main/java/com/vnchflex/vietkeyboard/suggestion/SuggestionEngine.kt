@@ -1159,6 +1159,9 @@ class SuggestionEngine(context: Context? = null) {
         val isKnownEnglish = rawLower in whitelist || englishUnigramWeights.containsKey(rawLower)
         if (!isKnownEnglish) return false
         val vnLower = vnComposing.lowercase()
+        val isPersonalWord = dictStore?.loadPersonalWords()
+            ?.any { it.word.equals(vnComposing, ignoreCase = true) } == true
+        if (isPersonalWord) return false
         readLock.lock()
         try {
             val isKnownVietnamese = coreUnigramWeights.containsKey(vnLower) ||
