@@ -667,6 +667,12 @@ class SettingsActivity : AppCompatActivity() {
         ) { prefs.autoRestoreEnglish = it }
 
         addSwitchItem(
+            title = "Chế độ Developer (Developer Mode)",
+            subtitle = "Ưu tiên giữ/khôi phục từ kỹ thuật Tiếng Anh thông dụng (docs, test, list, cost, port, host, rust, git...)",
+            checked = prefs.developerMode
+        ) { prefs.developerMode = it }
+
+        addSwitchItem(
             title = "Hoàn tác tự động sửa khi nhấn xóa lùi",
             subtitle = "Undo auto-correct on backspace",
             checked = prefs.undoAutoCorrectOnBackspace

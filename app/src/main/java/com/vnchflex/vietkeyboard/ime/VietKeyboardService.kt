@@ -497,6 +497,7 @@ class VietKeyboardService : InputMethodService() {
         vnEngine.southernDialectAndGenZ = prefs.southernDialectAndGenZ
         vnEngine.typeWToUMode = prefs.typeWToUMode
         vnEngine.autoRestoreEnglish = prefs.autoRestoreEnglish
+        vnEngine.developerMode = prefs.developerMode
         vnEngine.userWhitelist = prefs.englishWhitelist
         vnEngine.syncNativeOptions()
         if (::suggestionEngine.isInitialized) {

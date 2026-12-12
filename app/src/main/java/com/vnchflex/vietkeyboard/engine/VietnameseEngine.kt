@@ -55,6 +55,11 @@ class VietnameseEngine {
             field = value
             nativeEngine?.setTypeWToU(value)
         }
+    var developerMode: Boolean = true
+        set(value) {
+            field = value
+            nativeEngine?.setDeveloperMode(value)
+        }
     /** Tự động khôi phục từ tiếng Anh khi gõ trong chế độ Tiếng Việt (vd: text -> text thay vì tẽt) */
     var autoRestoreEnglish: Boolean = true
     /** Danh sách từ ngoại lệ do người dùng thêm để giữ nguyên raw text */

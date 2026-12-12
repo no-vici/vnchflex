@@ -216,6 +216,11 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getBoolean("pref_auto_restore_english", true)
         set(v) = prefs.edit().putBoolean("pref_auto_restore_english", v).apply()
 
+    /** Developer Mode: ưu tiên restore Tiếng Anh cho các từ kỹ thuật thông dụng (docs, test, list, git, rust...) */
+    var developerMode: Boolean
+        get() = prefs.getBoolean("pref_developer_mode", true)
+        set(v) = prefs.edit().putBoolean("pref_developer_mode", v).apply()
+
     /** Bật Macro / Bảng gõ tắt (vnchKey) */
     var macroEnabled: Boolean
         get() = prefs.getBoolean("pref_macro_enabled", true)

@@ -57,6 +57,10 @@ class NativeVnchKey : Closeable {
         if (handle != 0L) nativeSetTypeWToU(handle, mode)
     }
 
+    fun setDeveloperMode(enabled: Boolean) {
+        if (handle != 0L) nativeSetDeveloperMode(handle, enabled)
+    }
+
     override fun close() {
         if (handle != 0L) {
             nativeDestroy(handle)
@@ -81,6 +85,7 @@ class NativeVnchKey : Closeable {
             autoRestoreEnglish: Boolean
         )
         @JvmStatic private external fun nativeSetTypeWToU(ptr: Long, mode: Int)
+        @JvmStatic private external fun nativeSetDeveloperMode(ptr: Long, enabled: Boolean)
         @JvmStatic private external fun nativeSetWhitelist(ptr: Long, words: Array<String>)
         @JvmStatic private external fun nativeProcessKey(
             ptr: Long,
