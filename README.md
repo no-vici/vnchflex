@@ -130,3 +130,12 @@ Vì folder `app/src/main/jniLibs/x86_64/` của `vnchflex` được `.gitignore`
    adb shell ime enable com.vnchflex.vietkeyboard/.ime.VietKeyboardService
    adb shell ime set com.vnchflex.vietkeyboard/.ime.VietKeyboardService
    ```
+
+---
+
+## Giao diện (Screenshots)
+
+| | | |
+|---|---|---|
+| ![vnchFlex 01](screenshots/vnchflex_01.png) | ![vnchFlex 02](screenshots/vnchflex_02.png) | ![vnchFlex 03](screenshots/vnchflex_03.png) |
+| ![vnchFlex 04](screenshots/vnchflex_04.png) | ![vnchFlex 05](screenshots/vnchflex_05.png) | ![vnchFlex 06](screenshots/vnchflex_06.png) |
