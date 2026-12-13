@@ -1156,8 +1156,9 @@ class SuggestionEngine(context: Context? = null) {
         if (rawTyped.length < 2 || rawTyped == vnComposing) return false
         val rawLower = rawTyped.lowercase()
         if (!rawLower.all { it in 'a'..'z' }) return false
-        val isKnownEnglish = rawLower in whitelist || englishUnigramWeights.containsKey(rawLower)
-        if (!isKnownEnglish) return false
+        val inWhitelist = rawLower in whitelist
+        val inEnUnigrams = rawLower.length >= 3 && englishUnigramWeights.containsKey(rawLower)
+        if (!inWhitelist && !inEnUnigrams) return false
         val vnLower = vnComposing.lowercase()
         val isPersonalWord = dictStore?.loadPersonalWords()
             ?.any { it.word.equals(vnComposing, ignoreCase = true) } == true
