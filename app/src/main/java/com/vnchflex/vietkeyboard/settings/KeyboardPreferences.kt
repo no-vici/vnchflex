@@ -221,6 +221,11 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getBoolean("pref_developer_mode", true)
         set(v) = prefs.edit().putBoolean("pref_developer_mode", v).apply()
 
+    /** Ngôn ngữ giao diện (UI Language): "vi" hoặc "en" */
+    var uiLanguage: String
+        get() = prefs.getString("pref_ui_language", "vi") ?: "vi"
+        set(v) = prefs.edit().putString("pref_ui_language", v).apply()
+
     /** Bật Macro / Bảng gõ tắt (vnchKey) */
     var macroEnabled: Boolean
         get() = prefs.getBoolean("pref_macro_enabled", true)

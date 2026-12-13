@@ -18,7 +18,7 @@
 
 ### 1. Bộ gõ Tiếng Việt linh hoạt (`VietnameseEngine`)
 - **Telex đầy đủ & Bỏ dấu tự do (theo style của vnchKey)**: Cho phép gõ dấu thanh (`s/f/r/x/j`, `z` để xóa dấu) và dấu mũ/móc (`a/e/o/w/d`) ở bất kỳ vị trí nào trong từ, không bị khóa cứng thứ tự.
-- **Đặt dấu kiểu cũ / kiểu mới**: Tùy chọn đặt dấu thanh ở vị trí truyền thống (`hòa`, `thúy`) hoặc hiện đại (`hoà`, `thuý`). Trong đó cách bỏ dấu truyền thống được đặc mặc định theo mong muốn của creator.
+- **Đặt dấu kiểu cũ / kiểu mới**: Tùy chọn đặt dấu thanh ở vị trí truyền thống (`hòa`, `thúy`) hoặc hiện đại (`hoà`, `thuý`). Trong đó cách bỏ dấu truyền thống được đặt mặc định theo mong muốn của creator.
 - **Hỗ trợ phương ngữ Nam Bộ (`dz-`)**: Hỗ trợ phụ âm kép phương ngữ Nam Bộ (`dzìa`, `dzách`, `dzô`...) chuẩn vnchKey.
 - **Sửa từ sau khi commit (Post-commit edit) & Song ngữ tự động (Zero-Switch Bilingual)**: Chạm lại vào từ đã gõ hoặc bấm Backspace để tiếp tục sửa dấu; tự động giữ nguyên từ Tiếng Anh hợp lệ (`whitelist` / `en_unigrams`) khi gõ xen kẽ Việt – Anh mà không cần chuyển bàn phím.
 - **Từ ngoại lệ (Whitelist) giữ nguyên raw text**: Cho phép người dùng tự thêm/xóa các từ Tiếng Anh hoặc từ đặc biệt (thí dụ: `telegram`, `tele`, `docker`) trong *Cài đặt → Từ điển* để không bao giờ bị chuyển sang Tiếng Việt.
@@ -65,8 +65,9 @@ vnchflex/
 ├── app/src/main/java/com/vnchflex/vietkeyboard/
 │   ├── ime/
 │   │   ├── VietKeyboardService.kt      # Trái tim của bộ gõ (InputMethodService)
-│   │   ├── GboardKeyButton.kt          # Nút bấm custom vẽ ký tự chính + ký tự phụ góc trên
-│   │   ├── GlideTypingOverlayView.kt   # Lớp phủ bắt cử chỉ vuốt & vẽ vệt vuốt
+│   │   ├── KeyboardCanvasView.kt       # 1-Canvas 120FPS vẽ phím, rollover & vệt vuốt
+│   │   ├── InputDecoder.kt             # Interface giải mã input
+│   │   ├── VnchInputDecoder.kt         # Bộ giải mã Telex, Macro, Spatial & Song ngữ
 │   │   ├── GlideDecoder.kt             # Thuật toán giải mã đường vuốt thành từ
 │   │   ├── ClipboardStore.kt           # Lưu lịch sử clipboard (ghim/tự hết hạn)
 │   │   └── ClipboardPanelController.kt # UI panel clipboard trong bàn phím
@@ -108,11 +109,11 @@ Ngoài ra, mỗi lần push lên nhánh `main`, GitHub Actions sẽ tự động
 ### Kích hoạt trên điện thoại Android
 1. Cài đặt file APK vừa build.
 2. Mở ứng dụng **vnchFlex** trên màn hình chính.
-3. Bấm **Bật bàn phím trong Cài đặt** và gạt bật **vnchFlex**.
+3. Bấm **Bật bàn phím trong Cài Đặt** và gạt sang phải để bật **vnchFlex**.
 4. Chọn **vnchFlex** làm phương thức nhập mặc định.
 
 ### Chạy thử trên Android Emulator (x86_64)
-Vì thư mục `app/src/main/jniLibs/x86_64/` được `.gitignore` bỏ qua để giữ repo gọn nhẹ, khi test trên máy ảo Intel/AMD (`x86_64`), bạn làm theo 3 bước sau:
+Vì folder `app/src/main/jniLibs/x86_64/` của `vnchflex` được `.gitignore` bỏ qua để giữ repo gọn nhẹ, khi test trên máy ảo Intel/AMD (`x86_64`), bạn làm theo 3 bước sau:
 
 1. **Biên dịch lõi Rust `vnchkey-jni` cho `x86_64`**:
    ```bash

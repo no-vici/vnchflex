@@ -145,8 +145,6 @@ class VietKeyboardService : InputMethodService() {
     }
     private var hasTextSelection = false
     private var aiToolsPopup: PopupWindow? = null
-    private var pendingRolloverAction: (() -> Unit)? = null
-    private var pendingRolloverCancel: (() -> Unit)? = null
     private var pendingSuggestionRunnable: Runnable? = null
     private var lastOwnIcEditMs = 0L
     private var backspaceRepeating = false
@@ -455,10 +453,6 @@ class VietKeyboardService : InputMethodService() {
         }
         currentTargetPackage = attribute?.packageName.orEmpty()
         val nonComposingList = prefs.nonComposingPackages
-        val isBanking = isBankingApp(currentTargetPackage)
-        val isCustomNonComposing = currentTargetPackage.isNotEmpty() &&
-            !isTelegramPackage(currentTargetPackage) &&
-            nonComposingList.any { it.equals(currentTargetPackage, ignoreCase = true) }
         vnEngine.stripAccentsOnCommit = false
         vnEngine.configureForTargetPackage(
             packageName = currentTargetPackage,
@@ -993,15 +987,6 @@ class VietKeyboardService : InputMethodService() {
     private fun onDigitOrSymbol(text: String) = inputDecoder.onDigitOrSymbol(text)
 
     private fun onSecondarySymbol(symbol: String) = inputDecoder.onSecondarySymbol(symbol)
-
-    private fun flushPendingRollover() {
-        val action = pendingRolloverAction
-        val cancel = pendingRolloverCancel
-        pendingRolloverAction = null
-        pendingRolloverCancel = null
-        cancel?.invoke()
-        action?.invoke()
-    }
 
     private fun trackCommittedChar(c: Char?) {
         if (c == null) {

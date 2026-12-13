@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">vnchFlex</string>
+    <string name="settings_title">vnchFlex Settings (Gboard)</string>
+    <string name="subtype_vi">Vietnamese (Telex)</string>
+    <string name="key_strip_diacritics">Strip accents</string>
+    <string name="key_space">Vietnamese</string>
+    <string name="settings_hint">Enable vnchFlex in System Settings > Keyboard, then select it as your input method.</string>
+    <string name="open_ime_settings">Enable keyboard</string>
+    <string name="manage_macros">vnchKey Macros: hn, sg, dc, ko, sđt, cty...</string>
+    <string name="emoji_search_hint">Search</string>
+</resources>

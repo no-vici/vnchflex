@@ -51,7 +51,7 @@ class EmojiKeyboardView @JvmOverloads constructor(
 
     private val header = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val searchInput = EditText(context).apply {
-        hint = "🔍 Tìm kiếm"
+        hint = context.getString(com.vnchflex.vietkeyboard.R.string.emoji_search_hint)
         textSize = 13f
         setSingleLine(true)
         background = GradientDrawable().apply {
@@ -80,17 +80,17 @@ class EmojiKeyboardView @JvmOverloads constructor(
 
     init {
         orientation = VERTICAL
-        // top bar (Gboard): ← + pill Search + Category icons
-        header.addView(actionButton("←", "Quay lại") {
+        // top bar (Gboard): ↩ + pill Search + Category icons
+        header.addView(actionButton("↩", "Quay lại", 20f, true) {
             if (isSearchingState) {
                 confirmSearch()
                 onSearchFocusChanged(false)
             } else {
                 onLettersRequested()
             }
-        }, LayoutParams(dp(40), dp(46)))
-        header.addView(searchInput, LayoutParams(dp(116), dp(36)).apply {
-            marginEnd = dp(4)
+        }, LayoutParams(dp(36), dp(46)))
+        header.addView(searchInput, LayoutParams(dp(92), dp(34)).apply {
+            marginEnd = dp(2)
         })
         header.addView(categoryScroll, LayoutParams(0, dp(46), 1f))
         addView(header, LayoutParams(LayoutParams.MATCH_PARENT, dp(48)))
@@ -98,6 +98,10 @@ class EmojiKeyboardView @JvmOverloads constructor(
         addView(topDivider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)))
         // content grid
         grid.adapter = adapter
+        grid.setOnItemClickListener { _, _, position, _ ->
+            val glyph = adapter.getItem(position) as? String ?: return@setOnItemClickListener
+            if (glyph.isNotEmpty()) onEmojiClicked(glyph)
+        }
         addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         // divider
         addView(bottomDivider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)))
@@ -129,9 +133,16 @@ class EmojiKeyboardView @JvmOverloads constructor(
         grid.numColumns = EmojiGridMetrics.columnsFor(widthPx / density)
     }
 
-    private fun actionButton(label: String, description: String, onClick: () -> Unit): TextView =
+    private fun actionButton(
+        label: String,
+        description: String,
+        sizeSp: Float = 15f,
+        bold: Boolean = false,
+        onClick: () -> Unit
+    ): TextView =
         TextView(context).apply {
-            text = label; gravity = Gravity.CENTER; textSize = 15f
+            text = label; gravity = Gravity.CENTER; textSize = sizeSp
+            if (bold) setTypeface(null, android.graphics.Typeface.BOLD)
             contentDescription = description; isClickable = true; isFocusable = true
             setOnClickListener { onClick() }
         }
@@ -204,8 +215,8 @@ class EmojiKeyboardView @JvmOverloads constructor(
                 this.category = category
                 tint = if (category == selectedCategory) Color.rgb(26, 115, 232) else Color.GRAY
             }
-            cell.addView(icon, LayoutParams(dp(22), dp(22)))
-            categoryRow.addView(cell, LayoutParams(dp(44), dp(46)))
+            cell.addView(icon, LayoutParams(dp(20), dp(20)))
+            categoryRow.addView(cell, LayoutParams(dp(36), dp(46)))
         }
     }
 
@@ -238,7 +249,7 @@ class EmojiKeyboardView @JvmOverloads constructor(
         bottom.visibility = bottomVis
         categoryScroll.visibility = if (searching || isKaomojiMode) View.GONE else View.VISIBLE
         (searchInput.layoutParams as? LayoutParams)?.let { lp ->
-            lp.width = if (searching) 0 else dp(116)
+            lp.width = if (searching) 0 else dp(92)
             lp.weight = if (searching) 1f else 0f
             searchInput.layoutParams = lp
         }
@@ -328,7 +339,6 @@ class EmojiKeyboardView @JvmOverloads constructor(
             tv.text = glyph
             tv.contentDescription = glyph
             tv.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, cellSize)
-            tv.setOnClickListener { onEmojiClicked(glyph) }
             return tv
         }
     }

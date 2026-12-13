@@ -62,7 +62,7 @@
         <Button
             android:id="@+id/btn_toolbar_settings"
             style="@style/ToolbarChipBtn"
-            android:text="⚙"
+            android:text="⚙&#xFE0E;"
             android:contentDescription="Cài đặt" />
     </LinearLayout>
 

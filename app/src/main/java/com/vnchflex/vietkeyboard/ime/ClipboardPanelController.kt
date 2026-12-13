@@ -276,7 +276,7 @@ class ClipboardPanelController(
         val tips = listOf(
             "📋  Chạm vào một mục để dán vào ô nhập liệu.",
             "📌  Nhấn giữ một mục để ghim. Mục chưa ghim sẽ tự xóa sau 1 giờ.",
-            "✎  Dùng biểu tượng bút chì để ghim hoặc xóa các mục."
+            "✎  Dùng biểu tượng bút chì để sửa, ghim hoặc xóa các mục."
         )
         container.addView(buildTwoColumnCards(tips.map { tip ->
             TextView(context).apply {

@@ -405,7 +405,8 @@ class VietnameseEngine {
             val stripped = DiacriticUtils.strip(renderedOutput)
             rawChars.clear()
             rawChars.addAll(stripped.toList())
-            renderedOutput = stripped
+            val replayed = nativeEngine?.replayKeys(stripped)
+            renderedOutput = if (!replayed.isNullOrEmpty()) replayed else stripped
             replaceComposingDirect(ic, prevText, renderedOutput)
             return
         }
