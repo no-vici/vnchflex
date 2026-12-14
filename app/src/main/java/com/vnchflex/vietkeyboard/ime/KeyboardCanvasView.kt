@@ -292,32 +292,32 @@ class KeyboardCanvasView @JvmOverloads constructor(
         rows.add(
             listOf(
                 KeySpec("num_1", KeyRole.NUMBER, "1", weight = 1f),
-                KeySpec("num_2", KeyRole.NUMBER, "2", weight = 1f),
-                KeySpec("num_3", KeyRole.NUMBER, "3", weight = 1f),
+                KeySpec("num_2", KeyRole.NUMBER, "2", secondaryLabel = "ABC", weight = 1f),
+                KeySpec("num_3", KeyRole.NUMBER, "3", secondaryLabel = "DEF", weight = 1f),
                 KeySpec("num_minus", KeyRole.NUMBER, "-", weight = 0.85f),
             )
         )
         rows.add(
             listOf(
-                KeySpec("num_4", KeyRole.NUMBER, "4", weight = 1f),
-                KeySpec("num_5", KeyRole.NUMBER, "5", weight = 1f),
-                KeySpec("num_6", KeyRole.NUMBER, "6", weight = 1f),
-                KeySpec("num_dot", KeyRole.DOT, ".", weight = 0.85f),
+                KeySpec("num_4", KeyRole.NUMBER, "4", secondaryLabel = "GHI", weight = 1f),
+                KeySpec("num_5", KeyRole.NUMBER, "5", secondaryLabel = "JKL", weight = 1f),
+                KeySpec("num_6", KeyRole.NUMBER, "6", secondaryLabel = "MNO", weight = 1f),
+                KeySpec("num_space", KeyRole.SPACE, "␣", weight = 0.85f),
             )
         )
         rows.add(
             listOf(
-                KeySpec("num_7", KeyRole.NUMBER, "7", weight = 1f),
-                KeySpec("num_8", KeyRole.NUMBER, "8", weight = 1f),
-                KeySpec("num_9", KeyRole.NUMBER, "9", weight = 1f),
+                KeySpec("num_7", KeyRole.NUMBER, "7", secondaryLabel = "PQRS", weight = 1f),
+                KeySpec("num_8", KeyRole.NUMBER, "8", secondaryLabel = "TUV", weight = 1f),
+                KeySpec("num_9", KeyRole.NUMBER, "9", secondaryLabel = "WXYZ", weight = 1f),
                 KeySpec("key_backspace", KeyRole.BACKSPACE, "⌫", weight = 0.85f),
             )
         )
         rows.add(
             listOf(
-                KeySpec("key_mode_letters", KeyRole.MODE_LETTERS, "ABC", weight = 1f),
-                KeySpec("num_0", KeyRole.NUMBER, "0", weight = 1f),
-                KeySpec("num_comma", KeyRole.COMMA, ",", weight = 1f),
+                KeySpec("key_mode_s1", KeyRole.MODE_SYMBOLS1, "* #", weight = 1f),
+                KeySpec("num_0", KeyRole.NUMBER, "0", secondaryLabel = "+", weight = 1f),
+                KeySpec("num_dot", KeyRole.DOT, ".", weight = 1f),
                 KeySpec("key_enter", KeyRole.ENTER, "↵", weight = 0.85f),
             )
         )
@@ -458,12 +458,14 @@ class KeyboardCanvasView @JvmOverloads constructor(
         for (key in allKeys) {
             val isPressed = (key === pressedKey1 || key === pressedKey2)
             val r = key.rect
-            val isFunc = key.role != KeyRole.CHAR && key.role != KeyRole.NUMBER && key.role != KeyRole.SPACE
+            val isNumpadActionCol = page == Page.NUMPAD &&
+                (key.id == "num_minus" || key.id == "num_space" || key.role == KeyRole.BACKSPACE || key.role == KeyRole.ENTER)
+            val isFunc = (key.role != KeyRole.CHAR && key.role != KeyRole.NUMBER && key.role != KeyRole.SPACE) || isNumpadActionCol
+            val rad = if (page == Page.NUMPAD || key.role == KeyRole.ENTER || key.role == KeyRole.MODE_SYMBOLS1 || key.role == KeyRole.MODE_LETTERS || (!showKeyBorders && key.role == KeyRole.SPACE)) r.height() / 2f else cornerR
 
             if (showKeyBorders || isFunc || key.role == KeyRole.SPACE || isPressed) {
                 if (showKeyBorders && !isPressed) {
                     tempRect.set(r.left, r.top + 1.2f * density, r.right, r.bottom + 1.2f * density)
-                    val rad = if (key.role == KeyRole.ENTER || key.role == KeyRole.MODE_SYMBOLS1 || key.role == KeyRole.MODE_LETTERS || (!showKeyBorders && key.role == KeyRole.SPACE)) r.height() / 2f else cornerR
                     canvas.drawRoundRect(tempRect, rad, rad, keyShadowPaint)
                 }
                 keyBgPaint.color = when {
@@ -472,7 +474,6 @@ class KeyboardCanvasView @JvmOverloads constructor(
                     isFunc -> funcColor
                     else -> keyColor
                 }
-                val rad = if (key.role == KeyRole.ENTER || key.role == KeyRole.MODE_SYMBOLS1 || key.role == KeyRole.MODE_LETTERS || (!showKeyBorders && key.role == KeyRole.SPACE)) r.height() / 2f else cornerR
                 canvas.drawRoundRect(r, rad, rad, keyBgPaint)
             }
 
@@ -508,24 +509,31 @@ class KeyboardCanvasView @JvmOverloads constructor(
                     drawCenteredDrawable(canvas, drawableLangIcon, r, 24f * density, null)
                 }
                 else -> {
+                    val isNumpadT9 = page == Page.NUMPAD && key.role == KeyRole.NUMBER && !key.secondaryLabel.isNullOrEmpty()
                     primaryTextPaint.color = textColor
-                    primaryTextPaint.textSize = when (key.role) {
-                        KeyRole.SPACE -> 13.5f * scaledDensity
-                        KeyRole.MODE_SYMBOLS1, KeyRole.MODE_SYMBOLS2, KeyRole.MODE_LETTERS -> 13.5f * scaledDensity
-                        KeyRole.NUMBER -> 17f * scaledDensity
+                    primaryTextPaint.textSize = when {
+                        isNumpadT9 -> 22f * scaledDensity
+                        key.role == KeyRole.SPACE -> 13.5f * scaledDensity
+                        key.role == KeyRole.MODE_SYMBOLS1 || key.role == KeyRole.MODE_SYMBOLS2 || key.role == KeyRole.MODE_LETTERS -> 13.5f * scaledDensity
+                        key.role == KeyRole.NUMBER -> 17f * scaledDensity
                         else -> 21f * scaledDensity
                     }
                     primaryTextPaint.getFontMetrics(reusedFm)
                     val centerY = r.centerY() - (reusedFm.ascent + reusedFm.descent) / 2f +
                         if (key.role == KeyRole.COMMA && key.secondaryLabel != null) 4f * density else 0f
-                    canvas.drawText(key.primaryLabel, r.centerX(), centerY, primaryTextPaint)
+                    val primaryX = if (isNumpadT9) r.centerX() - 14f * density else r.centerX()
+                    canvas.drawText(key.primaryLabel, primaryX, centerY, primaryTextPaint)
 
                     val sec = key.secondaryLabel
                     if (!sec.isNullOrEmpty()) {
                         secondaryTextPaint.color = hintColor
                         secondaryTextPaint.textSize = 10.5f * scaledDensity
                         val sfm = secondaryTextPaint.fontMetrics
-                        if (key.role == KeyRole.COMMA) {
+                        if (isNumpadT9) {
+                            secondaryTextPaint.textAlign = Paint.Align.LEFT
+                            val secY = r.centerY() - (sfm.ascent + sfm.descent) / 2f
+                            canvas.drawText(sec, r.centerX() + 4f * density, secY, secondaryTextPaint)
+                        } else if (key.role == KeyRole.COMMA) {
                             secondaryTextPaint.textAlign = Paint.Align.CENTER
                             canvas.drawText(sec, r.centerX(), r.top + 4.5f * density - sfm.ascent, secondaryTextPaint)
                         } else {
