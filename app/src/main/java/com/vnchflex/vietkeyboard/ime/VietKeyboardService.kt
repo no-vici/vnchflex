@@ -699,6 +699,8 @@ class VietKeyboardService : InputMethodService() {
                 } else if (!isVietnameseMode && enComposing.isNotEmpty()) {
                     enComposing.deleteCharAt(enComposing.length - 1)
                     ic.deleteSurroundingText(1, 0)
+                } else if (currentTokenBuffer.isNotEmpty()) {
+                    ic.deleteSurroundingText(1, 0)
                 }
                 if (currentTokenBuffer.isNotEmpty()) {
                     currentTokenBuffer.deleteCharAt(currentTokenBuffer.length - 1)
