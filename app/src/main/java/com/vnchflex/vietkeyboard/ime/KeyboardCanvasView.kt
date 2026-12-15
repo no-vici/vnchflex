@@ -785,7 +785,7 @@ class KeyboardCanvasView @JvmOverloads constructor(
     }
 
     private fun commitPendingKey(tracker: PointerTracker) {
-        if (tracker.committedOnDown || tracker.longPressTriggered || tracker.isSpaceSwiping) return
+        if (tracker.committedOnDown || tracker.longPressTriggered || tracker.isSpaceSwiping || isGliding) return
         val key = tracker.downKey ?: return
         tracker.committedOnDown = true
         when (key.role) {
@@ -1040,8 +1040,6 @@ class KeyboardCanvasView @JvmOverloads constructor(
             return
         }
 
-        commitPendingKey(tracker)
-
         if (isGliding && glidePointerId == tracker.pointerId) {
             val swiped = glideKeys.toString()
             val normPts = buildNormalizedGlidePoints()
@@ -1058,7 +1056,10 @@ class KeyboardCanvasView @JvmOverloads constructor(
                 onGlideCompleteWithPoints?.invoke(swiped, normPts)
                 onGlideComplete?.invoke(swiped)
             }
+            return
         }
+
+        commitPendingKey(tracker)
     }
 
     private fun buildNormalizedGlidePoints(): FloatArray {
