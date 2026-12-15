@@ -1156,9 +1156,9 @@ class SuggestionEngine(context: Context? = null) {
         if (rawTyped.length < 2 || rawTyped == vnComposing) return false
         val rawLower = rawTyped.lowercase()
         if (!rawLower.all { it in 'a'..'z' }) return false
-        val inWhitelist = rawLower in whitelist
-        val inEnUnigrams = rawLower.length >= 3 && englishUnigramWeights.containsKey(rawLower)
-        if (!inWhitelist && !inEnUnigrams) return false
+        // Non-whitelisted English words are handled by vnchkey-core's auto_restore_english
+        // (which respects collision_list so Vietnamese words like "còn" are never overwritten by "conf").
+        if (rawLower !in whitelist) return false
         val vnLower = vnComposing.lowercase()
         val isPersonalWord = dictStore?.loadPersonalWords()
             ?.any { it.word.equals(vnComposing, ignoreCase = true) } == true
