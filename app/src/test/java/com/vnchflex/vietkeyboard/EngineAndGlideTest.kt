@@ -483,4 +483,39 @@ class EngineAndGlideTest {
         store.togglePin(pinnedId)
         assertTrue(store.getItems(now = afterTtl).isEmpty())
     }
+
+    @Test
+    fun glideSwipeDoesNotDuplicateInitialLetterAndSupportsBilingualVietnameseMode() {
+        val suggestion = SuggestionEngine(null)
+
+        val loveInVn = GlideDecoder.decode(
+            swipedKeys = "love",
+            suggestionEngine = suggestion,
+            prevWord1 = "i",
+            prevWord2 = "",
+            limit = 3,
+            isVietnameseMode = true
+        )
+        assertEquals("love", loveInVn.firstOrNull())
+
+        val helloInVn = GlideDecoder.decode(
+            swipedKeys = "hello",
+            suggestionEngine = suggestion,
+            prevWord1 = "say",
+            prevWord2 = "",
+            limit = 3,
+            isVietnameseMode = true
+        )
+        assertEquals("hello", helloInVn.firstOrNull())
+
+        val chaoInVn = GlideDecoder.decode(
+            swipedKeys = "chao",
+            suggestionEngine = suggestion,
+            prevWord1 = "xin",
+            prevWord2 = "",
+            limit = 3,
+            isVietnameseMode = true
+        )
+        assertEquals("chào", chaoInVn.firstOrNull())
+    }
 }

@@ -177,6 +177,10 @@ object GlideDecoder {
         val lastChar = raw.last()
         val vocab = suggestionEngine.getGlideVocabulary(isVietnameseMode)
         val contextWeights = suggestionEngine.getContextBoosts(prevWord2, prevWord1)
+        val prev1Lower = prevWord1.trim().lowercase()
+        val isEnglishContext = prev1Lower.length >= 2 &&
+            prev1Lower.all { it in 'a'..'z' } &&
+            !suggestionEngine.isVietnameseSyllable(prev1Lower)
 
         val scored = mutableListOf<Pair<String, Int>>()
         for ((word, unigramWeight) in vocab) {
@@ -205,6 +209,9 @@ object GlideDecoder {
             score -= dist * 45
             score -= kotlin.math.abs(collapsedTarget.length - raw.length) * 18
             score += (contextWeights[word] ?: 0) * 65
+            if (isVietnameseMode && isEnglishContext && word == stripped && word.length >= 3) {
+                score += 35
+            }
             scored.add(word to score)
         }
 

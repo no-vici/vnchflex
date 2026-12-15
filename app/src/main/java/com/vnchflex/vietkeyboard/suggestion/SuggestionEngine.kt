@@ -1173,17 +1173,24 @@ class SuggestionEngine(context: Context? = null) {
         }
     }
 
-    fun getGlideVocabulary(isVietnameseMode: Boolean = true): Map<String, Int> {
+    fun isVietnameseSyllable(w: String): Boolean = coreUnigramWeights.containsKey(w.lowercase())
+
+    fun getGlideVocabulary(isVietnameseMode: Boolean = true, extraEnglishWords: Set<String> = emptySet()): Map<String, Int> {
         readLock.lock()
         try {
             return LinkedHashMap<String, Int>(coreUnigramWeights.size + englishUnigramWeights.size + userUnigramCounts.size).apply {
                 if (isVietnameseMode) {
                     englishUnigramWeights.forEach { (w, weight) ->
-                        put(w, (weight - 12).coerceIn(55, 84))
+                        val adjusted = if (weight >= 88) (weight - 3).coerceAtMost(92) else (weight - 8).coerceIn(58, 84)
+                        put(w, adjusted)
                     }
                     putAll(coreUnigramWeights)
                 } else {
                     putAll(englishUnigramWeights)
+                }
+                extraEnglishWords.forEach { w ->
+                    val clean = w.trim().lowercase()
+                    if (clean.length >= 2) put(clean, maxOf(get(clean) ?: 0, 92))
                 }
                 userUnigramCounts.forEach { (w, count) ->
                     put(w, (get(w) ?: 65) + (count * 12).coerceAtMost(80))
