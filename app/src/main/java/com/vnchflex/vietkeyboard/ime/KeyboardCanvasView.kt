@@ -824,13 +824,9 @@ class KeyboardCanvasView @JvmOverloads constructor(
                     val r = Runnable {
                         tracker.longPressTriggered = true
                         onHaptic?.invoke(true)
-                        if (alts.size == 1) {
-                            onSecondaryCommit?.invoke(alts[0])
-                        } else {
-                            activeAltOptions = alts
-                            activeAltSelectedIdx = 0
-                            activeAltAnchorRect = key.rect
-                        }
+                        activeAltOptions = alts
+                        activeAltSelectedIdx = 0
+                        activeAltAnchorRect = key.rect
                         invalidate()
                     }
                     tracker.longPressRunnable = r
