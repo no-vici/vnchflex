@@ -636,10 +636,13 @@ class KeyboardCanvasView @JvmOverloads constructor(
 
         for (i in options.indices) {
             val cx = left + 4f * density + i * cellW + cellW / 2f
+            val circleY = top + cellH / 2f
+            val radius = (minOf(cellW, cellH) / 2f) - 3f * density
             if (i == selectedIdx) {
-                tempRect.set(cx - cellW / 2f + 2f * density, top + 3f * density, cx + cellW / 2f - 2f * density, top + cellH - 3f * density)
                 keyBgPaint.color = enterColorInt
-                canvas.drawRoundRect(tempRect, 7f * density, 7f * density, keyBgPaint)
+                canvas.drawCircle(cx, circleY, radius, keyBgPaint)
+            } else {
+                canvas.drawCircle(cx, circleY, radius, popupStrokePaint)
             }
             primaryTextPaint.color = if (i == selectedIdx) Color.WHITE else textColor
             primaryTextPaint.textSize = 18f * scaledDensity
