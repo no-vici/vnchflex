@@ -273,17 +273,18 @@ class VietnameseEngine {
         if (nativeEngine != null && suffix == " " && autoRestoreEnglish && renderedOutput.isNotEmpty()) {
             val res = nativeEngine.processKey(' ')
             if (res.autoRestored && res.commitText.isNotEmpty()) {
-                val restoredWord = res.commitText.removeSuffix(" ")
+                val fullWithSpace = renderedOutput.dropLast(res.backspaces.coerceAtLeast(0)) + res.commitText
+                val fullRestored = fullWithSpace.removeSuffix(" ")
                 if (rawChars.isNotEmpty()) {
-                    pushToRing(rawChars.joinToString(""), restoredWord)
+                    pushToRing(rawChars.joinToString(""), fullRestored)
                 }
                 lastRawSnapshot = null
                 rawChars.clear()
                 renderedOutput = ""
                 if (useComposingSpan) {
-                    ic.commitText(editorTextFor(res.commitText), 1)
+                    ic.commitText(editorTextFor(fullWithSpace), 1)
                 } else {
-                    if (res.backspaces > 0) ic.deleteSurroundingText(res.backspaces, 0)
+                    if (res.backspaces > 0) deleteBackward(ic, res.backspaces)
                     ic.commitText(res.commitText, 1)
                 }
                 return

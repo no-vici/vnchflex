@@ -181,6 +181,7 @@ class PersonalDictionaryStore(context: Context) {
         saveExecutor.shutdownNow()
     }
 
+    @Synchronized
     fun flushNgrams() {
         handler.removeCallbacks(ngramSaveRunnable)
         ngramSavePending = false

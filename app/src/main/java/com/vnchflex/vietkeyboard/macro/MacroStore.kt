@@ -55,8 +55,9 @@ class MacroStore(context: Context) {
             val obj = JSONObject(trimmed)
             val keys = obj.keys()
             while (keys.hasNext()) {
-                val k = keys.next().trim().lowercase()
-                val v = obj.optString(k, "").trim()
+                val rawKey = keys.next()
+                val k = rawKey.trim().lowercase()
+                val v = obj.optString(rawKey, "").trim()
                 if (k.isNotEmpty() && v.isNotEmpty()) {
                     current.removeAll { it.shortcut.equals(k, ignoreCase = true) }
                     current.add(Macro(k, v))

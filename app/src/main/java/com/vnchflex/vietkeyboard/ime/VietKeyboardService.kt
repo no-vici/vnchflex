@@ -472,9 +472,9 @@ class VietKeyboardService : InputMethodService() {
         updateSelectionToolbarState(initStart >= 0 && initEnd >= 0 && initStart != initEnd)
         trackCommittedChar(null)
         syncPreferencesToEngines()
-        currentInputConnection?.let { vnEngine.commit(it) } ?: vnEngine.reset()
+        vnEngine.reset()
         updateSuggestions("")
-        showMode(Mode.LETTERS)
+        showMode(if (isNumericInputType(attribute)) Mode.NUMPAD else Mode.LETTERS)
     }
 
     private fun isTelegramPackage(pkg: String?): Boolean {
