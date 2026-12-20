@@ -183,6 +183,17 @@ class VietnameseEngine {
         return true
     }
 
+    fun undoMacro(): NativeVnchKey.UndoMacroResult {
+        val native = nativeEngine ?: return NativeVnchKey.UndoMacroResult(false, 0, "")
+        val undoResult = native.undoMacro()
+        if (undoResult.reverted && undoResult.commitText.isNotEmpty()) {
+            renderedOutput = undoResult.commitText
+            rawChars.clear()
+            rawChars.addAll(rawKeysFor(undoResult.commitText).toList())
+        }
+        return undoResult
+    }
+
     fun onBackspace(ic: InputConnection?): Boolean {
         if (rawChars.isEmpty() && renderedOutput.isEmpty()) return false
         lastRawSnapshot = null
