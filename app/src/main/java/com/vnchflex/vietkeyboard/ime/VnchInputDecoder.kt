@@ -466,9 +466,9 @@ class VnchInputDecoder(
         }
         lastBackspaceClickTime = now
 
-        if (host.isLettersMode() && host.isVietnameseMode() && !backspaceRepeating) {
+        if (host.isLettersMode() && host.isVietnameseMode() && !backspaceRepeating && vnEngine.composingText.isEmpty()) {
             val undo = vnEngine.undoMacro()
-            if (undo.reverted) {
+            if (undo.reverted && (undo.backspaces > 0 || undo.commitText.isNotEmpty())) {
                 if (undo.backspaces > 0) {
                     host.deleteBeforeCursorSmart(ic, undo.backspaces)
                 }
