@@ -13,6 +13,12 @@ class NativeVnchKey : Closeable {
         val autoRestored: Boolean
     )
 
+    data class UndoMacroResult(
+        val reverted: Boolean,
+        val backspaces: Int,
+        val commitText: String
+    )
+
     fun processKey(ch: Char, timestampMs: Double = System.currentTimeMillis().toDouble()): KeyResult {
         if (handle == 0L) return KeyResult(false, 0, ch.toString(), false)
         commitHolder[0] = ""
@@ -26,6 +32,24 @@ class NativeVnchKey : Closeable {
     }
 
     fun handleBackspace(): Boolean = handle != 0L && nativeHandleBackspace(handle)
+
+    fun undoMacro(): UndoMacroResult {
+        if (handle == 0L) return UndoMacroResult(false, 0, "")
+        commitHolder[0] = ""
+        val meta = nativeUndoMacro(handle, commitHolder)
+        if (meta.size < 2 || meta[0] == 0) {
+            return UndoMacroResult(false, 0, "")
+        }
+        return UndoMacroResult(
+            reverted = true,
+            backspaces = meta[1],
+            commitText = commitHolder[0].orEmpty()
+        )
+    }
+
+    fun setAllowForeignConsonants(enabled: Boolean) {
+        if (handle != 0L) nativeSetAllowForeignConsonants(handle, enabled)
+    }
 
     fun currentWord(): String = if (handle != 0L) nativeGetCurrentWord(handle).orEmpty() else ""
 
@@ -94,6 +118,8 @@ class NativeVnchKey : Closeable {
             outCommitHolder: Array<String?>
         ): IntArray
         @JvmStatic private external fun nativeHandleBackspace(ptr: Long): Boolean
+        @JvmStatic private external fun nativeUndoMacro(ptr: Long, outCommitHolder: Array<String?>): IntArray
+        @JvmStatic private external fun nativeSetAllowForeignConsonants(ptr: Long, enabled: Boolean)
         @JvmStatic private external fun nativeGetCurrentWord(ptr: Long): String?
         @JvmStatic private external fun nativeReplayKeys(ptr: Long, keys: String): String?
     }

@@ -466,6 +466,20 @@ class VnchInputDecoder(
         }
         lastBackspaceClickTime = now
 
+        if (host.isLettersMode() && host.isVietnameseMode() && !backspaceRepeating && vnEngine.composingText.isEmpty()) {
+            val undo = vnEngine.undoMacro()
+            if (undo.reverted && (undo.backspaces > 0 || undo.commitText.isNotEmpty())) {
+                if (undo.backspaces > 0) {
+                    host.deleteBeforeCursorSmart(ic, undo.backspaces)
+                }
+                if (undo.commitText.isNotEmpty()) {
+                    ic.commitText(undo.commitText, 1)
+                }
+                host.scheduleSuggestionsUpdate(vnEngine.composingText)
+                return
+            }
+        }
+
         if (host.isLettersMode() && host.isVietnameseMode() && vnEngine.onBackspace(ic)) {
             if (!backspaceRepeating) host.scheduleSuggestionsUpdate(vnEngine.composingText)
             return
