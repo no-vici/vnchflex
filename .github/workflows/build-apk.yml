@@ -21,6 +21,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: no-vici/fcitx5-vnchkey
+          ref: feat/bigram-collision-context
           path: _vnchkey
 
       - name: Set up Rust for Android
