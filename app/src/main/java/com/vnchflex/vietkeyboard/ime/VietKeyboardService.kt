@@ -140,6 +140,7 @@ class VietKeyboardService : InputMethodService() {
                 override fun updateSelectionToolbarState(selected: Boolean) = this@VietKeyboardService.updateSelectionToolbarState(selected)
                 override fun syncContextFromEditor() = this@VietKeyboardService.syncContextFromEditor()
                 override fun deleteBeforeCursorSmart(ic: android.view.inputmethod.InputConnection, count: Int) = this@VietKeyboardService.deleteBeforeCursorSmart(ic, count)
+                override fun replaceBeforeCursorSmart(ic: android.view.inputmethod.InputConnection, backspaces: Int, commitText: String) = this@VietKeyboardService.replaceBeforeCursorSmart(ic, backspaces, commitText)
             }
         )
     }
@@ -1027,6 +1028,29 @@ class VietKeyboardService : InputMethodService() {
             }
         } else {
             ic.deleteSurroundingText(count, 0)
+        }
+    }
+
+    private fun replaceBeforeCursorSmart(ic: android.view.inputmethod.InputConnection, backspaces: Int, commitText: String) {
+        if (vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELETE || vnEngine.renderMode == VietnameseEngine.RenderMode.COMMITTED_KEY_DELAYED) {
+            for (i in 0 until backspaces) {
+                popupHandler.postDelayed({
+                    if (activeIc() === ic) {
+                        sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+                    }
+                }, i * 12L)
+            }
+            if (commitText.isNotEmpty()) {
+                val delay = if (backspaces > 0) backspaces * 12L + 15L else 0L
+                popupHandler.postDelayed({
+                    if (activeIc() === ic) {
+                        ic.commitText(commitText, 1)
+                    }
+                }, delay)
+            }
+        } else {
+            if (backspaces > 0) ic.deleteSurroundingText(backspaces, 0)
+            if (commitText.isNotEmpty()) ic.commitText(commitText, 1)
         }
     }
 

@@ -66,6 +66,7 @@ class VnchInputDecoder(
         fun updateSelectionToolbarState(selected: Boolean)
         fun syncContextFromEditor()
         fun deleteBeforeCursorSmart(ic: InputConnection, count: Int)
+        fun replaceBeforeCursorSmart(ic: InputConnection, backspaces: Int, commitText: String)
     }
 
     var justExpandedMacroWithSpace: Boolean = false
@@ -469,12 +470,7 @@ class VnchInputDecoder(
         if (host.isLettersMode() && host.isVietnameseMode() && !backspaceRepeating && vnEngine.composingText.isEmpty()) {
             val undo = vnEngine.undoMacro()
             if (undo.reverted && (undo.backspaces > 0 || undo.commitText.isNotEmpty())) {
-                if (undo.backspaces > 0) {
-                    host.deleteBeforeCursorSmart(ic, undo.backspaces)
-                }
-                if (undo.commitText.isNotEmpty()) {
-                    ic.commitText(undo.commitText, 1)
-                }
+                host.replaceBeforeCursorSmart(ic, undo.backspaces, undo.commitText)
                 host.scheduleSuggestionsUpdate(vnEngine.composingText)
                 return
             }

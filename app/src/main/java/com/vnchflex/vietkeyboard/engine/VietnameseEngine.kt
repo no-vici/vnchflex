@@ -71,6 +71,7 @@ class VietnameseEngine {
 
     fun syncNativeOptions() {
         nativeEngine?.setOptions(modernOrthography, quickTelex, false, autoRestoreEnglish)
+        nativeEngine?.setAllowForeignConsonants(true)
     }
 
     fun close() {
