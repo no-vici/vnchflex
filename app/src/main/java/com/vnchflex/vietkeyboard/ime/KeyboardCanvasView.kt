@@ -427,8 +427,53 @@ class KeyboardCanvasView @JvmOverloads constructor(
         }
     }
 
+    private var customBgBitmap: android.graphics.Bitmap? = null
+    private var customBgPath: String = ""
+    private var customBgDimAlpha: Int = 102
+    private val customBgSrcRect = android.graphics.Rect()
+    private val customBgDstRect = android.graphics.Rect()
+    private val customBgDimPaint = Paint()
+
+    var splitMode: String = "auto"
+        set(value) {
+            if (field != value) {
+                field = value
+                rebuildKeys()
+                invalidate()
+            }
+        }
+
+    fun isSplitActive(): Boolean =
+        splitMode == "on" || (splitMode == "auto" && width > 0 && (width / density) >= 600f)
+
+    fun setCustomBackground(path: String, dimPercent: Int) {
+        customBgDimAlpha = (dimPercent.coerceIn(0, 90) * 255) / 100
+        if (path == customBgPath && (path.isEmpty() || customBgBitmap != null)) {
+            invalidate()
+            return
+        }
+        customBgPath = path
+        customBgBitmap?.recycle()
+        customBgBitmap = if (path.isNotEmpty() && java.io.File(path).exists()) {
+            android.graphics.BitmapFactory.decodeFile(path)
+        } else {
+            null
+        }
+        invalidate()
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val bgBmp = customBgBitmap
+        if (bgBmp != null && !bgBmp.isRecycled && width > 0 && height > 0) {
+            customBgSrcRect.set(0, 0, bgBmp.width, bgBmp.height)
+            customBgDstRect.set(0, 0, width, height)
+            canvas.drawBitmap(bgBmp, customBgSrcRect, customBgDstRect, null)
+            if (customBgDimAlpha > 0) {
+                customBgDimPaint.color = Color.argb(customBgDimAlpha, 0, 0, 0)
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), customBgDimPaint)
+            }
+        }
         val cornerR = 6.5f * density
         if (cachedThemeDark != isDarkTheme) {
             cachedThemeDark = isDarkTheme

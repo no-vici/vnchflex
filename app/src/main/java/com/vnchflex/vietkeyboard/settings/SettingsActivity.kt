@@ -189,6 +189,24 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     // ==================== MAIN MENU (IDENTICAL TO GBOARD + VNCHKEY) ====================
+    private val pickBgImageLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val dest = java.io.File(filesDir, "custom_kb_bg.jpg")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    dest.outputStream().use { output -> input.copyTo(output) }
+                }
+                prefs.customBgImagePath = dest.absolutePath
+                Toast.makeText(this, tr("Đã đặt ảnh nền bàn phím", "Keyboard background updated"), Toast.LENGTH_SHORT).show()
+                navigateTo(Screen.THEME)
+            } catch (e: Exception) {
+                Toast.makeText(this, tr("Không thể đọc ảnh: ${e.message}", "Failed to load image: ${e.message}"), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun tr(vi: String, en: String): String = if (prefs.uiLanguage == "en") en else vi
 
     private fun renderMainScreen() {
@@ -583,6 +601,22 @@ class SettingsActivity : AppCompatActivity() {
             navigateTo(Screen.PREFERENCES)
         }
 
+        val splitOptions = listOf(
+            tr("Tự động (Tablet >= 600dp)", "Auto (Tablet >= 600dp)") to "auto",
+            tr("Luôn bật (Split)", "Always on (Split)") to "on",
+            tr("Tắt (Off)", "Off") to "off"
+        )
+        val currentSplitLabel = splitOptions.firstOrNull { it.second == prefs.splitKeyboardMode }?.first ?: tr("Tự động (Tablet >= 600dp)", "Auto (Tablet >= 600dp)")
+        addSingleChoiceItem(
+            title = tr("Bố cục tách đôi (Split keyboard)", "Split keyboard layout"),
+            currentValue = currentSplitLabel,
+            options = splitOptions,
+            selectedKey = prefs.splitKeyboardMode
+        ) {
+            prefs.splitKeyboardMode = it
+            navigateTo(Screen.PREFERENCES)
+        }
+
         addSectionHeader(tr("Nhấn phím (Key press)", "Key press"))
         addSwitchItem(
             title = tr("Phát âm thanh khi nhấn phím", "Sound on keypress"),
@@ -653,6 +687,31 @@ class SettingsActivity : AppCompatActivity() {
             subtitle = tr("Hiển thị khung bo tròn và bóng đổ cho từng phím chuẩn Gboard", "Show rounded borders and shadows on keys"),
             checked = prefs.keyBorders
         ) { prefs.keyBorders = it }
+
+        addSectionHeader(tr("Ảnh nền tùy chỉnh (Custom Theme)", "Custom Background"))
+        val hasBg = prefs.customBgImagePath.isNotEmpty() && java.io.File(prefs.customBgImagePath).exists()
+        addActionItem(
+            title = tr("Chọn ảnh nền từ thư viện", "Pick background image"),
+            subtitle = if (hasBg) tr("Đang dùng ảnh nền tùy chỉnh", "Custom background active") else tr("Chưa chọn ảnh nền", "No background image")
+        ) { pickBgImageLauncher.launch("image/*") }
+
+        if (hasBg) {
+            addActionItem(
+                title = tr("Xóa ảnh nền", "Remove background image"),
+                subtitle = tr("Quay lại nền màu mặc định của chủ đề", "Revert to default theme background")
+            ) {
+                java.io.File(prefs.customBgImagePath).delete()
+                prefs.customBgImagePath = ""
+                navigateTo(Screen.THEME)
+            }
+            addSliderItem(
+                title = tr("Độ tối phủ ảnh nền", "Background dimming"),
+                min = 0,
+                max = 90,
+                current = prefs.customBgDimPercent,
+                unit = "%"
+            ) { prefs.customBgDimPercent = it }
+        }
     }
 
     // ==================== 4. GBOARD TEXT CORRECTION (SỬA VĂN BẢN) ====================
@@ -1086,6 +1145,42 @@ class SettingsActivity : AppCompatActivity() {
             title = tr("Nhập dữ liệu từ file JSON", "Import from JSON file"),
             subtitle = tr("Chọn file backup vnchFlex để gộp hoặc thay thế dữ liệu", "Pick a vnchFlex backup file to merge or replace data")
         ) { confirmAndPickImport() }
+
+        addSectionHeader(tr("Sao lưu tự động (Auto-Backup)", "Auto-Backup"))
+        addSwitchItem(
+            title = tr("Tự động sao lưu nội bộ", "Enable local auto-backup"),
+            subtitle = tr("Lưu bản sao lưu từ điển & macro vào bộ nhớ riêng của ứng dụng", "Save dictionary & macro backup to app internal storage"),
+            checked = prefs.autoBackupEnabled
+        ) { prefs.autoBackupEnabled = it }
+
+        val autoFile = java.io.File(filesDir, "auto_backup.json")
+        addActionItem(
+            title = tr("Sao lưu nhanh ngay bây giờ", "Back up now"),
+            subtitle = if (autoFile.exists()) tr("Đã có bản sao lưu nội bộ", "Local auto-backup available") else tr("Chưa có bản sao lưu nội bộ", "No local auto-backup yet")
+        ) {
+            try {
+                autoFile.writeText(buildBackupJson().toString(2))
+                prefs.lastAutoBackupMs = System.currentTimeMillis()
+                Toast.makeText(this, tr("Đã sao lưu nội bộ thành công", "Local auto-backup saved"), Toast.LENGTH_SHORT).show()
+                navigateTo(Screen.BACKUP_RESTORE)
+            } catch (e: Exception) {
+                Toast.makeText(this, tr("Lỗi sao lưu: ${e.message}", "Backup error: ${e.message}"), Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        if (autoFile.exists()) {
+            addActionItem(
+                title = tr("Khôi phục từ bản sao lưu nội bộ", "Restore from local auto-backup"),
+                subtitle = tr("Nạp lại dữ liệu từ lần sao lưu tự động gần nhất", "Restore data from the latest local auto-backup")
+            ) {
+                try {
+                    applyBackupJson(org.json.JSONObject(autoFile.readText()), replace = false)
+                    Toast.makeText(this, tr("Đã khôi phục dữ liệu thành công", "Data restored successfully"), Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this, tr("Lỗi khôi phục: ${e.message}", "Restore error: ${e.message}"), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
 
         addSectionHeader(tr("Lưu ý", "Note"))
         addActionItem(

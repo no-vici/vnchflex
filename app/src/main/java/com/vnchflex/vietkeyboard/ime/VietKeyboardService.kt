@@ -529,7 +529,7 @@ class VietKeyboardService : InputMethodService() {
         val prefsKey = listOf(
             prefs.showNumberRow, prefs.showSuggestionStrip, prefs.showLanguageSwitchKey,
             prefs.showStripDiacriticsButton, prefs.enableVoiceTyping,
-            prefs.themeMode, prefs.keyBorders, prefs.oneHandedMode, prefs.keyboardHeight, prefs.dotKeySymbol, prefs.bottomPaddingDp,
+            prefs.themeMode, prefs.keyBorders, prefs.oneHandedMode, prefs.splitKeyboardMode, prefs.customBgImagePath, prefs.customBgDimPercent, prefs.keyboardHeight, prefs.dotKeySymbol, prefs.bottomPaddingDp,
             prefs.longPressForSymbols, prefs.enableGlideTyping, prefs.showGestureTrail,
             prefs.glideSensitivityDp, prefs.langSwitchKeyIcon,
             prefs.longPressDelayMs, prefs.enableGestureCursorControl,
@@ -540,6 +540,8 @@ class VietKeyboardService : InputMethodService() {
         lastAppliedPrefsKey = prefsKey
 
         topStripContainer?.visibility = if (prefs.showSuggestionStrip) View.VISIBLE else View.GONE
+        canvasView?.setCustomBackground(prefs.customBgImagePath, prefs.customBgDimPercent)
+        canvasView?.splitMode = prefs.splitKeyboardMode
         root.findViewById<View>(R.id.key_strip_diacritics)?.visibility =
             if (prefs.showStripDiacriticsButton) View.VISIBLE else View.GONE
         root.findViewById<View>(R.id.btn_toolbar_voice)?.visibility =

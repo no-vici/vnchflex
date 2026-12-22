@@ -59,6 +59,11 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getString("pref_one_handed_mode", "off") ?: "off"
         set(v) = prefs.edit().putString("pref_one_handed_mode", v).apply()
 
+    /** Bố cục tách đôi (Split keyboard): "auto", "on", "off" */
+    var splitKeyboardMode: String
+        get() = prefs.getString("pref_split_keyboard_mode", "auto") ?: "auto"
+        set(v) = prefs.edit().putString("pref_split_keyboard_mode", v).apply()
+
     /** Phát âm thanh khi nhấn phím (Sound on keypress) */
     var soundOnKeypress: Boolean
         get() = prefs.getBoolean("pref_sound_on_keypress", false)
@@ -99,6 +104,26 @@ class KeyboardPreferences(context: Context) {
     var keyBorders: Boolean
         get() = prefs.getBoolean("pref_key_borders", true)
         set(v) = prefs.edit().putBoolean("pref_key_borders", v).apply()
+
+    /** Đường dẫn ảnh nền bàn phím tùy chỉnh trong filesDir (rỗng = tắt) */
+    var customBgImagePath: String
+        get() = prefs.getString("pref_custom_bg_image_path", "") ?: ""
+        set(v) = prefs.edit().putString("pref_custom_bg_image_path", v).apply()
+
+    /** Độ tối phủ lên ảnh nền tùy chỉnh (0..90%) */
+    var customBgDimPercent: Int
+        get() = prefs.getInt("pref_custom_bg_dim_percent", 40).coerceIn(0, 90)
+        set(v) = prefs.edit().putInt("pref_custom_bg_dim_percent", v.coerceIn(0, 90)).apply()
+
+    /** Tự động sao lưu từ điển & macro định kỳ ra bộ nhớ trong */
+    var autoBackupEnabled: Boolean
+        get() = prefs.getBoolean("pref_auto_backup_enabled", true)
+        set(v) = prefs.edit().putBoolean("pref_auto_backup_enabled", v).apply()
+
+    /** Thời điểm sao lưu tự động gần nhất (epoch ms) */
+    var lastAutoBackupMs: Long
+        get() = prefs.getLong("pref_last_auto_backup_ms", 0L)
+        set(v) = prefs.edit().putLong("pref_last_auto_backup_ms", v).apply()
 
     // ==================== GBOARD: TEXT CORRECTION (SỬA VĂN BẢN) ====================
     /** Hiển thị dải đề xuất (Show suggestion strip) */
