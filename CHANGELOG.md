@@ -4,6 +4,22 @@ Tất cả các thay đổi đáng chú ý của dự án **vnchFlex** đều đ
 
 ---
 
+## [1.6.9] — Custom Theme Builder, Split Keyboard, Auto-Backup & Bigram Context
+
+### Added & Improved
+- **Custom Theme Builder** (`KeyboardCanvasView`, `SettingsActivity`, `KeyboardPreferences`):
+  - Hỗ trợ chọn ảnh nền bàn phím từ thư viện và điều chỉnh độ tối lớp phủ (`0..90%`) trực tiếp trên 1-Canvas với zero per-frame allocation.
+- **Bố cục tách đôi (Split Keyboard)** (`KeyboardCanvasView`, `VietKeyboardService`, `SettingsActivity`):
+  - Hỗ trợ chế độ tách đôi cho Tablet / Máy gập (`Tự động >= 600dp`, `Luôn bật`, `Tắt`).
+- **Auto-Backup nội bộ & Khôi phục nhanh** (`SettingsActivity`, `KeyboardPreferences`):
+  - Thêm sao lưu/khôi phục nhanh vào bộ nhớ trong (`filesDir/auto_backup.json`), giữ nguyên tiêu chí offline-first không gửi dữ liệu ra ngoài.
+- **Tích hợp `vnchkey-jni` mới nhất** (`NativeVnchKey`, `VietnameseEngine`, `VnchInputDecoder`):
+  - Hỗ trợ `nativeUndoMacro` (hoàn tác 2 bước cho Macro / Auto-Restore / Bigram Collision Context) và `nativeSetAllowForeignConsonants`.
+- **Sửa lỗi & Tối ưu:**
+  - Xếp tuần tự `KEYCODE_DEL` và `commitText` trong `replaceBeforeCursorSmart()` để tránh race condition khi hoàn tác 2 bước trên app ngân hàng / WebView (`COMMITTED_KEY_DELETE` / `COMMITTED_KEY_DELAYED`).
+
+---
+
 ## [1.6.0] — Kiến trúc `InputDecoder`, Song ngữ tự động & Lazy AI Re-ranking
 
 ### Added & Improved (Tính năng mới & Cải thiện)
